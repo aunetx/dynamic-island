@@ -7,8 +7,8 @@ msgstr ""
 "Project-Id-Version: dynamic-island@aunetx\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-01 20:40+0100\n"
-"PO-Revision-Date: \n"
-"Last-Translator: \n"
+"PO-Revision-Date: 2026-12-01 21:00+0100\n"
+"Last-Translator: aunetx <aunetx@users.noreply.github.com>\n"
 "Language-Team: Turkish <https://github.com/aunetx/dynamic-island>\n"
 "Language: tr\n"
 "MIME-Version: 1.0\n"
@@ -30,15 +30,15 @@ msgstr "Sonraki parça"
 
 #: src/media/mediaView.js:165
 msgid "Shuffle"
-msgstr ""
+msgstr "Karıştır"
 
 #: src/media/mediaView.js:166
 msgid "Loop"
-msgstr ""
+msgstr "Döngü"
 
 #: src/media/mediaView.js:167
 msgid "Switch player"
-msgstr ""
+msgstr "Oynatıcı değiştir"
 
 #: src/media/volumeControl.js:78 src/media/volumeControl.js:110
 #: src/media/volumeControl.js:169
@@ -60,19 +60,19 @@ msgstr "Albüm kapağı"
 
 #: src/prefs/appearanceGroups.js:17
 msgid "Rest cover size"
-msgstr ""
+msgstr "Bekleme kapak boyutu"
 
 #: src/prefs/appearanceGroups.js:18
 msgid "Cover size in the resting pill, in pixels"
-msgstr ""
+msgstr "Bekleme hapındaki kapak boyutu, piksel cinsinden"
 
 #: src/prefs/appearanceGroups.js:26
 msgid "Hover cover size"
-msgstr ""
+msgstr "Ayrıntı kapak boyutu"
 
 #: src/prefs/appearanceGroups.js:27
 msgid "Cover size in the details view, in pixels"
-msgstr ""
+msgstr "Ayrıntı görünümündeki kapak boyutu, piksel cinsinden"
 
 #: src/prefs/appearanceGroups.js:37 src/prefs/appearanceGroups.js:105
 msgid "Shape"
@@ -132,35 +132,35 @@ msgstr "Çalarken döner, en iyi daire şekliyle görünür"
 
 #: src/prefs/appearanceGroups.js:77
 msgid "Controls"
-msgstr ""
+msgstr "Denetimler"
 
 #: src/prefs/appearanceGroups.js:79
 msgid "Volume slider"
-msgstr ""
+msgstr "Ses kaydırıcısı"
 
 #: src/prefs/appearanceGroups.js:80
 msgid "Seekbar"
-msgstr ""
+msgstr "İlerleme çubuğu"
 
 #: src/prefs/appearanceGroups.js:80
 msgid "Only shown for tracks with a known length"
-msgstr ""
+msgstr "Yalnızca süresi bilinen parçalarda gösterilir"
 
 #: src/prefs/appearanceGroups.js:81
 msgid "Shuffle button"
-msgstr ""
+msgstr "Karıştır düğmesi"
 
 #: src/prefs/appearanceGroups.js:81
 msgid "Only shown when the player supports shuffle"
-msgstr ""
+msgstr "Yalnızca oynatıcı karıştırmayı destekliyorsa gösterilir"
 
 #: src/prefs/appearanceGroups.js:82
 msgid "Loop button"
-msgstr ""
+msgstr "Döngü düğmesi"
 
 #: src/prefs/appearanceGroups.js:82
 msgid "Only shown when the player supports loop"
-msgstr ""
+msgstr "Yalnızca oynatıcı döngüyü destekliyorsa gösterilir"
 
 #: src/prefs/appearanceGroups.js:94
 msgid "Music visualizer"
@@ -208,16 +208,19 @@ msgstr "Her zaman görünür"
 
 #: src/prefs/generalGroups.js:10
 msgid ""
-"Keep the island on screen as an empty black pill when nothing is playing"
-msgstr ""
+"Keep the island on screen as an empty black pill when nothing is "
+"playing"
+msgstr "Hiçbir şey çalmarken adayı boş siyah bir hap olarak ekranda tutar"
 
 #: src/prefs/generalGroups.js:17
 msgid "Volume slider when idle"
-msgstr ""
+msgstr "Boşta ses kaydırıcısı"
 
 #: src/prefs/generalGroups.js:18
 msgid "Open the volume slider on hover or click when nothing is playing"
 msgstr ""
+"Hiçbir şey çalmarken üzerine gelince veya tıklayınca ses kaydırıcısını  "
+"açar"
 
 #: src/prefs/layoutGroups.js:11
 msgid "Size"
@@ -225,37 +228,37 @@ msgstr "Boyut"
 
 #: src/prefs/layoutGroups.js:14
 msgid "Rest height"
-msgstr ""
+msgstr "Bekleme yüksekliği"
 
 #: src/prefs/layoutGroups.js:15
 msgid "Height of the resting pill in pixels, 0 follows the top bar height"
-msgstr ""
+msgstr "Bekleme hapının yüksekliği, piksel; 0 üst çubuk yüksekliğini izler"
 
 #: src/prefs/layoutGroups.js:22
 msgid "Rest width"
-msgstr ""
+msgstr "Bekleme genişliği"
 
 #: src/prefs/layoutGroups.js:23
 msgid "Minimum width of the resting pill in pixels, 0 fits the content"
-msgstr ""
+msgstr "Bekleme hapının en küçük genişliği, piksel; 0 içeriğe uyar"
 
 #: src/prefs/layoutGroups.js:30
 msgid "Notch-like rest"
-msgstr ""
+msgstr "Çentik benzeri bekleme"
 
 #: src/prefs/layoutGroups.js:31
 msgid "Hang the resting pill flush from the top edge of the screen"
-msgstr ""
+msgstr "Bekleme hapını ekranın üst kenarına yapıştırır"
 
 #: src/prefs/layoutGroups.js:37
 msgid "Clock margin"
-msgstr ""
+msgstr "Saat boşluğu"
 
 #: src/prefs/layoutGroups.js:38
 msgid ""
-"Extra pixels between the clock and the resting pill on each side, negative "
-"tightens it"
-msgstr ""
+"Extra pixels between the clock and the resting pill on each side, "
+"negative tightens it"
+msgstr "Saat ile bekleme hapı arasına eklenen pikseller; negatif değer daraltır"
 
 #: src/prefs/layoutGroups.js:45
 msgid "Max text width"
@@ -263,8 +266,7 @@ msgstr "Maksimum metin genişliği"
 
 #: src/prefs/layoutGroups.js:46
 msgid "Longer titles are cut with an ellipsis, lower makes the island narrower"
-msgstr ""
-"Daha uzun başlıklar üç nokta ile kısaltılır, düşük değer adayı daraltır"
+msgstr "Daha uzun başlıklar üç nokta ile kısaltılır, düşük değer adayı daraltır"
 
 #: src/prefs/layoutGroups.js:53
 msgid "Hover"
@@ -300,228 +302,10 @@ msgstr "Tüm ayarlar sıfırlansın mı?"
 
 #: src/prefs/layoutGroups.js:89
 msgid ""
-"All Dynamic Island preferences will be restored to their default values."
+"All Dynamic Island preferences will be restored to their default "
+"values."
 msgstr "Tüm Dynamic Island tercihleri varsayılan değerlerine döndürülecektir."
 
 #: src/prefs/layoutGroups.js:91
 msgid "Cancel"
 msgstr "İptal"
-
-#~ msgid "Fully charged · %d%%"
-#~ msgstr "Tam şarj oldu · %%%d"
-
-#~ msgid "Charging · %d%%"
-#~ msgstr "Şarj · %%%d"
-
-#~ msgid "On battery · %d%%"
-#~ msgstr "Pilde · %%%d"
-
-#~ msgid "%s connected · %d%%"
-#~ msgstr "%s bağlandı · %%%d"
-
-#~ msgid "%s connected"
-#~ msgstr "%s bağlandı"
-
-#~ msgid "%s disconnected"
-#~ msgstr "%s bağlantısı kesildi"
-
-#~ msgid ""
-#~ "Resting island, in pixels. Above 32 the island gets taller than the top "
-#~ "bar"
-#~ msgstr ""
-#~ "Bekleme halindeki ada için piksel cinsinden. 32'nin üzerinde ada üst "
-#~ "çubuktan uzun olur"
-
-#~ msgid "Expanded size"
-#~ msgstr "Genişletilmiş boyut"
-
-#~ msgid "Details view, in pixels"
-#~ msgstr "Ayrıntı görünümü için piksel cinsinden"
-
-#~ msgid "Show in island"
-#~ msgstr "Adada göster"
-
-#~ msgid "Take over system OSD (Volume & brightness)"
-#~ msgstr "Sistem OSD'sini devral (Ses ve parlaklık)"
-
-#~ msgid "Charger"
-#~ msgstr "Şarj durumu"
-
-#~ msgid "Screen recording"
-#~ msgstr "Ekran kaydı"
-
-#~ msgid "Bluetooth devices"
-#~ msgstr "Bluetooth aygıtları"
-
-#~ msgid "Download and copy progress"
-#~ msgstr "İndirme ve kopyalama ilerlemesi"
-
-#~ msgid ""
-#~ "Show keyboard volume and brightness changes inside the island instead of "
-#~ "Ubuntu's default pop-up; turn off to use the standard system OSD"
-#~ msgstr ""
-#~ "Klavyeden ses veya parlaklık değiştirildiğinde Ubuntu'nun standart kutusu "
-#~ "yerine adada gösterir; kapatırsanız sistemin kendi OSD'si kullanılır"
-
-#~ msgid "Keep the island on screen as a compact pill even when idle"
-#~ msgstr "Boşta kaldığında da adayı ekranda kompakt bir hap olarak tutar"
-
-#~ msgid "Empty black pill"
-#~ msgstr "Sadece siyah hap"
-
-#~ msgid "Clock (HH:MM)"
-#~ msgstr "Saat (SS:DD)"
-
-#~ msgid "Minimal icon"
-#~ msgstr "Minimal ikon"
-
-#~ msgid "Idle content"
-#~ msgstr "Boşta görünüm"
-
-#~ msgid "What to display inside the island when nothing is active"
-#~ msgstr "Hiçbir şey aktif değilken adanın içinde ne gösterileceği"
-
-#~ msgid "Custom idle icon"
-#~ msgstr "Özel boşta ikonu"
-
-#~ msgid "Use default icon"
-#~ msgstr "Varsayılan ikona dön"
-
-#~ msgid "Choose…"
-#~ msgstr "Seç…"
-
-#~ msgid "Images (SVG, PNG)"
-#~ msgstr "Görseller (SVG, PNG)"
-
-#~ msgid "Choose custom idle icon"
-#~ msgstr "Özel boşta ikonu seç"
-
-#~ msgid "Default icon (supports SVG and PNG)"
-#~ msgstr "Varsayılan ikon (SVG ve PNG destekler)"
-
-#~ msgid "Expanded idle panel"
-#~ msgstr "Boşta geniş panel"
-
-#~ msgid "Choose what appears when you hover or click the idle island"
-#~ msgstr ""
-#~ "Boşta duran adaya tıklayınca veya üzerine gelince gösterilecek öğeleri "
-#~ "seçin"
-
-#~ msgid "Clock and date"
-#~ msgstr "Saat ve tarih"
-
-#~ msgid "Minimal / custom icon"
-#~ msgstr "Minimal / özel ikon"
-
-#~ msgid "Battery status"
-#~ msgstr "Pil durumu"
-
-#~ msgid "Automatically hidden on desktops without a battery"
-#~ msgstr "Pili olmayan masaüstü bilgisayarlarda otomatik gizlenir"
-
-#~ msgid "Bluetooth summary"
-#~ msgstr "Bluetooth özeti"
-
-#~ msgid "Quick volume slider"
-#~ msgstr "Hızlı ses kaydırıcısı"
-
-#~ msgid "Position"
-#~ msgstr "Konum"
-
-#~ msgid "Top center"
-#~ msgstr "Üst orta"
-
-#~ msgid "Top left"
-#~ msgstr "Üst sol"
-
-#~ msgid "Top right"
-#~ msgstr "Üst sağ"
-
-#~ msgid "Bottom center"
-#~ msgstr "Alt orta"
-
-#~ msgid "Bottom left"
-#~ msgstr "Alt sol"
-
-#~ msgid "Bottom right"
-#~ msgstr "Alt sağ"
-
-#~ msgid "Top bar, left (after Activities)"
-#~ msgstr "Üst çubuk, sol (Etkinlikler'den sonra)"
-
-#~ msgid "Top bar, left of clock"
-#~ msgstr "Üst çubuk, saatin solu"
-
-#~ msgid "Top bar, right of clock"
-#~ msgstr "Üst çubuk, saatin sağı"
-
-#~ msgid "Top bar, right (before system menu)"
-#~ msgstr "Üst çubuk, sağ (sistem menüsünden önce)"
-
-#~ msgid "Top bar, around the clock (like the iPhone notch)"
-#~ msgstr "Üst çubuk, saatin etrafı (iPhone çentiği gibi)"
-
-#~ msgid "Location"
-#~ msgstr "Yerleşim"
-
-#~ msgid "Distance from edge"
-#~ msgstr "Kenardan uzaklık"
-
-#~ msgid "Pixels, not used in the top bar"
-#~ msgstr "Piksel cinsinden, üst çubukta kullanılmaz"
-
-#~ msgid "Width"
-#~ msgstr "Genişlik"
-
-#~ msgid ""
-#~ "Minimum width in pixels, 0 fits the content, below 0 makes the resting "
-#~ "island tighter"
-#~ msgstr ""
-#~ "Piksel cinsinden minimum genişlik; 0 içeriğe uyarlar, 0'ın altı bekleme "
-#~ "halindeki adayı daraltır"
-
-#~ msgid "Hover or click"
-#~ msgstr "Üzerine gelince veya tıklayınca"
-
-#~ msgid "Dodge return delay (seconds)"
-#~ msgstr "Kenara çekme geri dönüş süresi (sn)"
-
-#~ msgid ""
-#~ "Drag the island aside anytime; it silently slides back after this delay "
-#~ "(click once to return immediately)"
-#~ msgstr ""
-#~ "Adayı dilediğiniz an kenara çekebilirsiniz; süre dolunca sessizce yerine "
-#~ "döner (tek tıklama anında geri getirir)"
-
-#~ msgid "Custom permanent position"
-#~ msgstr "Kalıcı özel konum"
-
-#~ msgid "Reset Position"
-#~ msgstr "Konumu Sıfırla"
-
-#~ msgid "Set Position on Screen"
-#~ msgstr "Konumu Ekranda Seç"
-
-#~ msgid "Stop screen recording"
-#~ msgstr "Ekran kaydını durdur"
-
-#~ msgid "Drag to place"
-#~ msgstr "Konumlandırmak için sürükleyin"
-
-#~ msgid "%s · %d%%"
-#~ msgstr "%s · %%%d"
-
-#~ msgid "%s +%d"
-#~ msgstr "%s +%d"
-
-#~ msgid "Not connected"
-#~ msgstr "Bağlı değil"
-
-#~ msgid "Bluetooth off"
-#~ msgstr "Bluetooth kapalı"
-
-#~ msgid "Play"
-#~ msgstr "Oynat"
-
-#~ msgid "Mute"
-#~ msgstr "Sesi kapat"
