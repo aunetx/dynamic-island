@@ -58,13 +58,13 @@ export class MediaView {
             visible: false,
             opacity: 0,
         });
-        this._switchArrow = new St.Icon({ icon_name: 'go-next-symbolic', style_class: 'di-switch-arrow', opacity: 0 });
         this._sourceLabelStack.add_child(this._sourceLabel);
         this._sourceLabelStack.add_child(this._switchLabel);
         this.sourceActor.add_child(this._sourceIcon);
         this.sourceActor.add_child(this._sourceLabelStack);
-        this.sourceActor.add_child(this._switchArrow);
         this._switchActive = false;
+        this._iconShowsIncoming = false;
+        this._currentSourceIcon = null;
         this.sourceActor.connect('notify::hover', () => this.syncSwitchHint());
         this.sourceActor.connect('button-press-event', () => {
             this._callbacks.onSwitchPlayer?.();
@@ -172,27 +172,52 @@ export class MediaView {
         const next = this._hasMusic && this._callbacks.isExpanded()
             ? this._callbacks.peekNextSource?.() ?? null
             : null;
-        this._switchLabel.visible = this._switchArrow.visible = !!next;
+        this._switchLabel.visible = !!next;
         if (!next) {
             this._switchActive = false;
             this._sourceLabel.opacity = 255;
+            this._syncSourceIcon(null);
             return;
         }
         if (this._switchLabel.text !== next.name)
             this._switchLabel.text = next.name;
         const active = this.sourceActor.hover;
+        this._syncSourceIcon(active ? next : null);
         if (active === this._switchActive)
             return;
         this._switchActive = active;
         const fades = [
-            [this._sourceLabel, active ? 70 : 255],
+            [this._sourceLabel, active ? 60 : 255],
             [this._switchLabel, active ? 255 : 0],
-            [this._switchArrow, active ? 255 : 0],
         ];
         for (const [actor, opacity] of fades) {
             actor.remove_all_transitions();
-            actor.ease({ opacity, duration: 140, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+            actor.ease({ opacity, duration: 220, mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD });
         }
+    }
+
+    // On hover the app icon becomes the oncoming player's, crossfading through a short dim
+    _syncSourceIcon(incoming) {
+        const wantIncoming = !!incoming;
+        if (wantIncoming === this._iconShowsIncoming)
+            return;
+        this._iconShowsIncoming = wantIncoming;
+        this._sourceIcon.remove_all_transitions();
+        this._sourceIcon.ease({
+            opacity: 40,
+            duration: 90,
+            mode: Clutter.AnimationMode.EASE_IN_QUAD,
+            onComplete: () => {
+                if (this._destroyed)
+                    return;
+                this._sourceIcon.gicon = wantIncoming ? toGicon(incoming.icon) : this._currentSourceIcon;
+                this._sourceIcon.ease({
+                    opacity: 255,
+                    duration: 130,
+                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                });
+            },
+        });
     }
 
     // source is the app playing: {name, icon}
@@ -208,6 +233,8 @@ export class MediaView {
             this._playButton.child.gicon = loadIcon(player.status === 'Playing' ? 'pause' : 'play');
             this._playButton.accessible_name = _(this._playing ? 'Pause' : 'Play');
             this._sourceIcon.gicon = toGicon(source.icon);
+            this._currentSourceIcon = this._sourceIcon.gicon;
+            this._iconShowsIncoming = false;
             this._sourceLabel.text = source.name;
             this.sourceActor.visible = this._callbacks.isExpanded() && !!source.name;
             const key = `${player.trackTitle}\n${player.trackArtists.join(', ')}\n${player.trackCoverUrl}`;
