@@ -61,7 +61,7 @@ export class MediaView {
         this._switchHintRow.add_child(this._switchLabel);
         this.sourceActor.add_child(this._switchHintRow);
         this._switchActive = false;
-        this.sourceActor.connect('notify::hover', () => this._syncSwitchHint());
+        this.sourceActor.connect('notify::hover', () => this.syncSwitchHint());
         this.sourceActor.connect('button-press-event', () => {
             this._callbacks.onSwitchPlayer?.();
             return Clutter.EVENT_STOP;
@@ -163,7 +163,8 @@ export class MediaView {
         this.sourceActor.accessible_name = _('Switch player');
     }
 
-    _syncSwitchHint() {
+    // Public so the island can reserve the hint's space while measuring the expand morph
+    syncSwitchHint() {
         const next = this._hasMusic && this._callbacks.isExpanded()
             ? this._callbacks.peekNextSource?.() ?? null
             : null;
@@ -205,7 +206,7 @@ export class MediaView {
                 this._swapTrack(player);
             }
         }
-        this._syncSwitchHint();
+        this.syncSwitchHint();
     }
 
     raisePlayer() {

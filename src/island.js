@@ -345,6 +345,7 @@ export const Island = GObject.registerClass(
                 this._media.seekActor.visible = expandedMusic && this._media.seekable;
                 this._visualizer.actor.visible = hasMusic && !expandedMusic;
                 this._topRow.visible = !expandedIdle;
+                this._media.syncSwitchHint();
             });
 
             if (this._volume.actor.visible)
