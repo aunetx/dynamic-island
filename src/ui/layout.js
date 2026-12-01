@@ -1,9 +1,7 @@
 import Gio from 'gi://Gio';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-export const BAR_W = 170;
 export const ART_MAX_BYTES = 10 * 1024 * 1024;
 export const SPACING = 12;
 
@@ -52,7 +50,6 @@ export function buildLayouts(settings) {
         compact,
         panelCompact,
         expanded: { radius: 28, padding: [12, 16, 12, 14], spacing: SPACING, artSize: big, artRadius: radius(big, ART_RADIUS.rounded), expanded: true },
-        idleExpanded: { radius: 26, padding: [14, 22, 14, 22], spacing: SPACING, artSize: small, artRadius: radius(small, ART_RADIUS.circle), expanded: true },
     };
 }
 
@@ -80,7 +77,3 @@ const ICONS = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent().ge
 export const loadIcon = name => new Gio.FileIcon({ file: ICONS.get_child(`${name}.svg`) });
 
 export const toGicon = icon => typeof icon === 'string' ? new Gio.ThemedIcon({ name: icon }) : icon;
-
-export function formatLocalizedDate(dt) {
-    return dt.format(_('%A, %d %B'));
-}

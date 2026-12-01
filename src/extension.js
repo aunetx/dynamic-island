@@ -1,14 +1,9 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Island} from './island.js';
-import {BatterySource} from './battery.js';
-import {BluetoothSource} from './bluetooth.js';
 import {MediaSource} from './media.js';
-import {OsdSource} from './osd.js';
-import {ProgressSource} from './progress.js';
-import {RecordingSource} from './recording.js';
 
-const SOURCES = [MediaSource, OsdSource, BatterySource, RecordingSource, BluetoothSource, ProgressSource];
+const SOURCES = [MediaSource];
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
@@ -18,7 +13,7 @@ export default class DynamicIslandExtension extends Extension {
         try {
             SOURCES.forEach(Source => this._sources.push(new Source(this._island, this._settings)));
         } catch (e) {
-            // The shell won't call disable() after a failed enable(), so the OSD patch and island would stay behind
+            // The shell won't call disable() after a failed enable(), so the island would stay behind
             this.disable();
             throw e;
         }

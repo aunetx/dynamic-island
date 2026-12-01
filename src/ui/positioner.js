@@ -31,11 +31,6 @@ export class Positioner {
         return !!this._slot && this._position === 'panel-notch' && !!Main.panel.statusArea.dateMenu;
     }
 
-    // In the top bar the island goes away with the panel, so toasts wouldn't be seen
-    get hiddenByFullscreen() {
-        return !!this._slot && !!Main.layoutManager.primaryMonitor?.inFullscreen;
-    }
-
     get isFloating() {
         return !this._slot;
     }

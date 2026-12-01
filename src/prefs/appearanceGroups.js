@@ -9,7 +9,6 @@ import { createChoiceRow, createComboRow } from './widgets.js';
 const SHAPE_KEYS = ['bars', 'spectrum', 'segments', 'solid', 'wave', 'ribbon'];
 const ART_SHAPE_KEYS = ['auto', 'circle', 'rounded', 'square'];
 const ART_BORDER_KEYS = ['none', 'subtle', 'white', 'accent'];
-const FEATURE_KEYS = ['show-volume', 'show-battery', 'show-recording', 'show-bluetooth', 'show-progress'];
 
 export function buildCoverGroup(settings) {
     const cover = new Adw.PreferencesGroup({ title: _('Cover art') });
@@ -122,23 +121,4 @@ export function buildVisualizerGroup(settings, pageSignalIds) {
     visualizer.add(color);
 
     return visualizer;
-}
-
-export function buildFeaturesGroup(settings) {
-    const features = new Adw.PreferencesGroup({ title: _('Show in island') });
-    for (const key of FEATURE_KEYS) {
-        const props = { title: {
-            'show-volume': _('Take over system OSD (Volume & brightness)'),
-            'show-battery': _('Charger'),
-            'show-recording': _('Screen recording'),
-            'show-bluetooth': _('Bluetooth devices'),
-            'show-progress': _('Download and copy progress'),
-        }[key], use_markup: false };
-        if (key === 'show-volume')
-            props.subtitle = _("Show keyboard volume and brightness changes inside the island instead of Ubuntu's default pop-up; turn off to use the standard system OSD");
-        const row = new Adw.SwitchRow(props);
-        settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
-        features.add(row);
-    }
-    return features;
 }

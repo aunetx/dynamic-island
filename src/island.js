@@ -4,13 +4,10 @@ import Graphene from 'gi://Graphene';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import { DragController } from './ui/dragController.js';
 import { HoverController } from './ui/hoverController.js';
-import { IdlePanel } from './ui/idlePanel.js';
 import { buildLayouts, easeOutExpo, lerp } from './ui/layout.js';
 import { MediaView } from './ui/mediaView.js';
 import { Positioner } from './ui/positioner.js';
-import { ToastIndicators } from './ui/toastIndicators.js';
 import { Visualizer } from './ui/visualizer.js';
 import { VolumeControl } from './ui/volumeControl.js';
 
@@ -62,12 +59,7 @@ export const Island = GObject.registerClass(
                     this._timeline?.stop();
                     this._timeline = null;
                 },
-                onAfterReplace: () => {
-                    this._drag.cancelDrag();
-                    this._drag.resetDodge(false);
-                    this._refresh();
-                    this._drag.syncPinPosition(false);
-                },
+                onAfterReplace: () => this._refresh(),
             });
 
             this._media = new MediaView(settings, {
@@ -78,12 +70,6 @@ export const Island = GObject.registerClass(
 
             this._visualizer = new Visualizer(settings);
 
-            this._toast = new ToastIndicators({
-                onRefresh: () => this._refresh(),
-            });
-
-            this._idle = new IdlePanel(settings);
-
             this._volume = new VolumeControl(this._grabActor, {
                 onDragEnd: () => {
                     if (!this._hover.isPointerInside()) {
@@ -93,25 +79,11 @@ export const Island = GObject.registerClass(
                 },
             });
 
-            this._drag = new DragController(this, settings, this._grabActor, {
-                onEnterPositioning: () => {
-                    this._expanded = false;
-                    this._hover.stopOutsideWatch();
-                },
-                onCollapse: () => this._setExpanded(false),
-                onPrimaryClick: () => this._runSingleClickAction(),
-                onRefresh: () => this._refresh(),
-                isExpanded: () => this._expanded,
-                isPointerInside: () => this._hover.isPointerInside(),
-            });
-
             this._hover = new HoverController(this, settings, {
                 isNotch: () => this._positioner.isNotch,
-                isPinned: () => this._drag.isPinned,
                 isExpanded: () => this._expanded,
-                isBusy: () => this._volume.isDragging || this._drag.isBusy,
-                isPositioning: () => this._drag.isPositioning,
-                isDodged: () => this._drag.isDodged,
+                isBusy: () => this._volume.isDragging,
+                canExpand: () => this._media.hasMusic,
                 onSetExpanded: expanded => this._setExpanded(expanded),
             });
 
@@ -121,11 +93,6 @@ export const Island = GObject.registerClass(
             this._topRow.add_child(this._positioner.notchActor);
             this._topRow.add_child(this._visualizer.actor);
             this._topRow.add_child(this._media.controlsActor);
-            this._topRow.add_child(this._toast.indicatorBox);
-            this._topRow.add_child(this._toast.toastBox);
-            this._topRow.add_child(this._idle.compactActor);
-            this._topRow.add_child(this._idle.expandedActor);
-            this._topRow.add_child(this._drag.hintActor);
 
             this.add_child(this._volume.actor);
 
@@ -133,10 +100,7 @@ export const Island = GObject.registerClass(
 
             this._positioner.place();
             this._applyGeometry(this._compact());
-            this._drag.syncPinPosition(false);
             this._volume.init();
-            if (this._drag.isPositioning)
-                this.add_style_class_name('di-positioning');
 
             this.connect('notify::hover', () => this._hover.onHover());
             this.connect('notify::width', () => this._positioner.scheduleReposition());
@@ -152,17 +116,6 @@ export const Island = GObject.registerClass(
             }, this);
             settings.connectObject(
                 'changed::always-visible', () => this._refresh(),
-                'changed::idle-content', () => this._refresh(),
-                'changed::idle-icon-path', () => this._idle.syncIcon(),
-                'changed::idle-expand-clock', () => this._refresh(),
-                'changed::idle-expand-icon', () => this._refresh(),
-                'changed::idle-expand-battery', () => this._refresh(),
-                'changed::idle-expand-bluetooth', () => this._refresh(),
-                'changed::idle-expand-volume', () => this._refresh(),
-                'changed::positioning-active', () => this._drag.onPositioningChanged(),
-                'changed::pin-active', () => this._drag.syncPinPosition(true),
-                'changed::pin-offset-x', () => this._drag.syncPinPosition(true),
-                'changed::pin-offset-y', () => this._drag.syncPinPosition(true),
                 'changed::position', () => this._positioner.place(),
                 'changed::eq-style', () => {
                     this._visualizer.syncStyle();
@@ -191,18 +144,13 @@ export const Island = GObject.registerClass(
             this._unpatchHideTopBar();
             Main.panel.disconnectObject(this);
             this._settings.disconnectObject(this);
-            if (this._settings?.get_boolean('positioning-active'))
-                this._settings.set_boolean('positioning-active', false);
             global.display.disconnectObject(this);
             this._timeline?.stop();
             this._timeline = null;
 
             this._hover.destroy();
-            this._drag.destroy();
             this._volume.destroy();
             this._visualizer.destroy();
-            this._toast.destroy();
-            this._idle.destroy();
             this._media.destroy();
             this._positioner.destroy();
 
@@ -219,11 +167,6 @@ export const Island = GObject.registerClass(
             slot?.destroy();
         }
 
-        // In the top bar the island goes away with the panel, so toasts wouldn't be seen
-        get hiddenByFullscreen() {
-            return this._positioner.hiddenByFullscreen;
-        }
-
         // source is the app playing: {name, icon}
         setPlayer(player, source) {
             if (this._destroyed)
@@ -234,34 +177,8 @@ export const Island = GObject.registerClass(
             this._visualizer.setPlaying(this._media.playing);
         }
 
-        // Temporary takeover of the island (volume, brightness, charger, Bluetooth)
-        toast(icon, text, opts) {
-            this._toast.toast(icon, text, opts);
-        }
-
-        // Small persistent indicator (screen recording, download progress); null removes it
-        setIndicator(key, opts) {
-            this._toast.setIndicator(key, opts);
-        }
-
-        setBatteryStatus(status) {
-            if (this._destroyed)
-                return;
-            const presenceChanged = this._idle.setBatteryStatus(status);
-            if (presenceChanged && this._expanded && this._isIdle())
-                this._refresh();
-        }
-
-        setBluetoothStatus(status) {
-            if (this._destroyed)
-                return;
-            this._idle.setBluetoothStatus(status);
-            if (this._expanded && this._isIdle())
-                this._positioner.scheduleReposition();
-        }
-
         vfunc_button_press_event(event) {
-            if (this._destroyed || this._volume.isDragging || !this._grabActor || event.get_button() !== Clutter.BUTTON_PRIMARY)
+            if (this._destroyed || this._volume.isDragging || event.get_button() !== Clutter.BUTTON_PRIMARY)
                 return Clutter.EVENT_PROPAGATE;
             const [x, y] = event.get_coords();
             // Clutter 18 (GNOME 50+) returns null from event.get_source(), so fall back to stage picking
@@ -271,7 +188,7 @@ export const Island = GObject.registerClass(
                 if (src === this._volume.actor || src === this._media.controlsActor || src instanceof St.Button)
                     return Clutter.EVENT_PROPAGATE;
             }
-            this._drag.begin(event);
+            this._runSingleClickAction();
             return Clutter.EVENT_STOP;
         }
 
@@ -332,12 +249,10 @@ export const Island = GObject.registerClass(
         _updateControlLabels() {
             this._media.updateLabels();
             this._volume.updateLabels();
-            this._drag.updateLabel();
         }
 
         _isIdle() {
-            return !this._media.hasMusic && !this._toast.toastActive && !this._toast.hasIndicators &&
-                this._settings.get_boolean('always-visible');
+            return !this._media.hasMusic && this._settings.get_boolean('always-visible');
         }
 
         _compact() {
@@ -353,8 +268,7 @@ export const Island = GObject.registerClass(
         // Notch mode with music: how far the notch gap sits from the pill's centre. At rest the pill is
         // placed by its gap, while morphing by its centre; carrying this offset through the morph avoids a jump.
         _stateShift(layout) {
-            if (layout.expanded || !this._positioner.isNotch || !this._media.hasMusic ||
-                this._toast.toastActive || this._toast.hasIndicators)
+            if (layout.expanded || !this._positioner.isNotch || !this._media.hasMusic)
                 return 0;
             const art = this._settings.get_boolean('art-compact');
             const [, eqW] = this._visualizer.actor.get_preferred_width(-1);
@@ -364,10 +278,8 @@ export const Island = GObject.registerClass(
         }
 
         _expandedGeometry() {
-            const expanded = this._media.hasMusic && !this._toast.toastActive
-                ? this._layouts.expanded
-                : this._layouts.idleExpanded;
-            // In notch mode the clock sits in the top of the expanded island
+            const expanded = this._layouts.expanded;
+            // In notch mode the expanded island hangs below the panel
             if (!this._positioner.isNotch)
                 return expanded;
             const padding = [...expanded.padding];
@@ -382,14 +294,9 @@ export const Island = GObject.registerClass(
         }
 
         _runSingleClickAction() {
-            const canExpand = this._media.hasMusic || this._isIdle();
-            // First click opens the details; for music a second click raises the player, for idle it toggles closed
-            if (!this._expanded && canExpand && this._settings.get_string('expand-on') !== 'hover') {
+            // First click opens the details; a second click raises the player
+            if (!this._expanded && this._media.hasMusic && this._settings.get_string('expand-on') !== 'hover') {
                 this._setExpanded(true);
-                return;
-            }
-            if (this._expanded && this._isIdle()) {
-                this._setExpanded(false);
                 return;
             }
             this._media.raisePlayer();
@@ -399,65 +306,30 @@ export const Island = GObject.registerClass(
         _refresh() {
             if (this._destroyed)
                 return;
-            const hasIndicators = this._toast.hasIndicators;
-            const toastActive = this._toast.toastActive;
             const hasMusic = this._media.hasMusic;
             const alwaysVisible = this._settings.get_boolean('always-visible');
-            const positioning = this._drag.isPositioning;
-            const idleMode = this._settings.get_string('idle-content');
-            const showIdleClock = this._settings.get_boolean('idle-expand-clock');
-            const showIdleIcon = this._settings.get_boolean('idle-expand-icon');
-            const showIdleBat = this._settings.get_boolean('idle-expand-battery') && this._idle.hasBattery;
-            const showIdleBt = this._settings.get_boolean('idle-expand-bluetooth');
-            const showIdleVol = this._settings.get_boolean('idle-expand-volume');
-            const showIdleStatus = showIdleBat || showIdleBt;
-            const hasIdlePanelContent = showIdleClock || showIdleIcon || showIdleStatus || showIdleVol;
 
             this._morph(() => {
-                const music = hasMusic && !toastActive;
-                const idle = !music && !toastActive && !hasIndicators && alwaysVisible;
-                const expandedMusic = !positioning && music && this._expanded;
-                const expandedIdle = !positioning && idle && this._expanded;
-                const expanded = expandedMusic || expandedIdle;
-                const showPosHint = positioning && !music && !toastActive && !hasIndicators;
-                const notch = this._positioner.isNotch && !expanded && !showPosHint;
-                const showIdleBox = idle && !expandedIdle && !notch && !showPosHint;
+                const expandedMusic = hasMusic && this._expanded;
+                const notch = this._positioner.isNotch && !expandedMusic;
 
-                this._media.artActor.visible = music && (expandedMusic || this._settings.get_boolean('art-compact'));
-                this._media.textActor.visible = music && !notch;
+                this._media.artActor.visible = hasMusic && (expandedMusic || this._settings.get_boolean('art-compact'));
+                this._media.textActor.visible = hasMusic && !notch;
                 this._positioner.notchActor.visible = notch;
                 this._media.artistActor.visible = expandedMusic;
                 this._media.sourceActor.visible = expandedMusic && this._media.hasSourceName;
                 this._media.controlsActor.visible = expandedMusic;
-                this._volume.actor.visible = expandedMusic || (expandedIdle && showIdleVol);
-                this._visualizer.actor.visible = music && !expandedMusic;
-                this._toast.indicatorBox.visible = !toastActive && hasIndicators;
-                this._toast.toastBox.visible = toastActive;
-                this._drag.hintActor.visible = showPosHint;
-
-                const showTopIdle = expandedIdle && (showIdleClock || showIdleIcon || showIdleStatus || !hasIdlePanelContent);
-                this._topRow.visible = !expandedIdle || showTopIdle;
-                this._idle.applyState({
-                    showCompact: showIdleBox,
-                    expandedIdle,
-                    idleMode,
-                    showClock: showIdleClock,
-                    showIcon: showIdleIcon,
-                    showBat: showIdleBat,
-                    showBt: showIdleBt,
-                    showStatus: showIdleStatus,
-                    showTopIdle,
-                    hasPanelContent: hasIdlePanelContent,
-                });
+                this._volume.actor.visible = expandedMusic;
+                this._visualizer.actor.visible = hasMusic && !expandedMusic;
+                this._topRow.visible = true;
             });
 
-            this._idle.syncClock();
             if (this._volume.actor.visible)
                 this._volume.scheduleFillSync();
-            // Floating island steps aside for fullscreen video (in the top bar it hides with the panel); toasts still
-            // show because they replace the shell's OSD. Not trackFullscreen: it would force a hidden island visible.
+            // Floating island steps aside for fullscreen video (in the top bar it hides with the panel).
+            // Not trackFullscreen: it would force a hidden island visible.
             const fullscreen = this._positioner.isFloating && Main.layoutManager.primaryMonitor?.inFullscreen;
-            this._setShown(positioning || toastActive || (!fullscreen && (hasMusic || hasIndicators || alwaysVisible)));
+            this._setShown(!fullscreen && (hasMusic || alwaysVisible));
             this._positioner.fitSlot();
         }
 
@@ -482,10 +354,8 @@ export const Island = GObject.registerClass(
                     duration: 200,
                     mode: Clutter.AnimationMode.EASE_IN_QUAD,
                     onComplete: () => {
-                        if (!this._destroyed && !this._shown) {
+                        if (!this._destroyed && !this._shown)
                             this.hide();
-                            this._drag.resetDodge(true);
-                        }
                     },
                 });
             }
@@ -503,15 +373,11 @@ export const Island = GObject.registerClass(
                 this._hover.stopOutsideWatch();
             }
             this._refresh();
-            if (this._toast.toastActive || this._drag.isPositioning)
-                return;
             for (const actor of [
                 this._media.sourceActor,
                 this._media.artistActor,
                 this._media.controlsActor,
                 this._visualizer.actor,
-                this._idle.compactActor,
-                this._idle.expandedActor,
                 this._volume.actor,
             ]) {
                 actor.remove_all_transitions();
@@ -530,7 +396,7 @@ export const Island = GObject.registerClass(
                 ? (expanded
                     ? [this._media.sourceActor, this._media.artistActor, this._media.controlsActor, this._volume.actor, ...appearing]
                     : [this._visualizer.actor])
-                : (this._isIdle() ? (expanded ? [this._idle.expandedActor, this._volume.actor] : [this._idle.compactActor]) : []);
+                : [];
             for (const actor of fadeTargets) {
                 if (actor.visible) {
                     actor.opacity = 0;
@@ -561,7 +427,7 @@ export const Island = GObject.registerClass(
 
             this.set_size(-1, -1);
             change();
-            const canExpand = (this._media.hasMusic || this._isIdle()) && !this._toast.toastActive && !this._drag.isPositioning;
+            const canExpand = this._media.hasMusic;
             this._layout = this._expanded && canExpand ? this._expandedGeometry() : this._compact();
             const to = this._layout;
             const shiftTo = this._stateShift(to);
@@ -615,8 +481,8 @@ export const Island = GObject.registerClass(
             const px = v => `${Math.max(0, Math.round(v))}px`;
             const top = px(geometry.topRadius ?? geometry.radius);
             const bottom = px(geometry.radius);
-            // Width 0 = size to content, below 0 is handled by the layouts; music layouts only, toasts keep their own size
-            const minWidth = this._media.hasMusic && !this._toast.toastActive ? this._settings.get_int('width') : 0;
+            // Width 0 = size to content, below 0 is handled by the layouts
+            const minWidth = this._media.hasMusic ? this._settings.get_int('width') : 0;
             this._topRow.style = `spacing: ${px(geometry.spacing)};`;
             this.style = `border-radius: ${top} ${top} ${bottom} ${bottom}; padding: ${geometry.padding.map(px).join(' ')};` +
                 ` spacing: ${this._volume.actor.visible ? '10px' : '0px'};` + (minWidth > 0 ? ` min-width: ${minWidth}px;` : '');
@@ -625,8 +491,6 @@ export const Island = GObject.registerClass(
             this._visualizer.actor.height = Math.max(6, Math.min(EQ_MAX_HEIGHT, Math.round(geometry.artSize)));
             const artSize = Math.round(geometry.artSize);
             this._positioner.notchActor.height = artSize;
-            const idleWidth = Math.max(this._positioner.slot ? 84 : 112, this._settings.get_int('width'));
-            this._idle.applyCompactSize(Math.max(20, idleWidth - Math.round(geometry.padding[1] + geometry.padding[3])), artSize);
             if (width !== undefined) {
                 const rw = Math.round(width);
                 const rh = Math.round(height);

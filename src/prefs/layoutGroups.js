@@ -15,7 +15,7 @@ const POSITION_KEYS = [
 
 const EXPAND_ON_KEYS = ['hover', 'click', 'both'];
 
-export function buildPositionGroup(settings, pageSignalIds) {
+export function buildPositionGroup(settings) {
     const group = new Adw.PreferencesGroup({ title: _('Position') });
 
     const positions = POSITION_KEYS.map(key => [key, {
@@ -80,61 +80,6 @@ export function buildPositionGroup(settings, pageSignalIds) {
     group.add(width);
     group.add(textWidth);
     group.add(expandOn);
-
-    const dodgeDuration = new Adw.SpinRow({
-        title: _('Dodge return delay (seconds)'),
-        subtitle: _('Drag the island aside anytime; it silently slides back after this delay (click once to return immediately)'),
-        use_markup: false,
-        adjustment: new Gtk.Adjustment({ lower: 1, upper: 60, step_increment: 1, page_increment: 5 }),
-    });
-    settings.bind('dodge-duration', dodgeDuration, 'value', Gio.SettingsBindFlags.DEFAULT);
-    group.add(dodgeDuration);
-
-    const customPosRow = new Adw.ActionRow({
-        title: _('Custom permanent position'),
-        use_markup: false,
-    });
-    const setPosBtn = new Gtk.Button({
-        valign: Gtk.Align.CENTER,
-    });
-    setPosBtn.connect('clicked', () => {
-        settings.set_boolean('positioning-active', !settings.get_boolean('positioning-active'));
-    });
-    const resetPosBtn = new Gtk.Button({
-        label: _('Reset Position'),
-        valign: Gtk.Align.CENTER,
-    });
-    resetPosBtn.connect('clicked', () => {
-        settings.set_boolean('positioning-active', false);
-        settings.reset('pin-active');
-        settings.reset('pin-offset-x');
-        settings.reset('pin-offset-y');
-    });
-    customPosRow.add_suffix(setPosBtn);
-    customPosRow.add_suffix(resetPosBtn);
-    group.add(customPosRow);
-
-    const syncPositioningRow = () => {
-        const picking = settings.get_boolean('positioning-active');
-        const pinned = settings.get_boolean('pin-active');
-        customPosRow.subtitle = _(picking ? 'Drag the highlighted island on screen to your desired spot and release'
-            : pinned ? 'Custom position saved (temporary dodge returns here)'
-                : 'Using default position');
-        setPosBtn.label = _(picking ? 'Cancel' : 'Set Position on Screen');
-        if (picking) {
-            setPosBtn.remove_css_class('suggested-action');
-            setPosBtn.add_css_class('destructive-action');
-        } else {
-            setPosBtn.remove_css_class('destructive-action');
-            setPosBtn.add_css_class('suggested-action');
-        }
-        resetPosBtn.sensitive = pinned;
-    };
-    syncPositioningRow();
-    pageSignalIds.push(
-        settings.connect('changed::positioning-active', syncPositioningRow),
-        settings.connect('changed::pin-active', syncPositioningRow)
-    );
 
     return group;
 }
