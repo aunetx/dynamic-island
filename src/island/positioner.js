@@ -16,6 +16,13 @@ export class Positioner {
         // Gap the clock shows through
         this.notchActor = new St.Widget({ visible: false, x_expand: true });
         this.notchActor.connect('notify::x', () => this.scheduleReposition());
+        // The first show and content changes that keep the island's fixed size can leave the pill
+        // misaligned around the clock until the next morph, so re-align on map and reallocation
+        this._island.connect('notify::mapped', () => {
+            if (this._island.mapped)
+                this.scheduleReposition();
+        });
+        this._island.connect('notify::allocation', () => this.scheduleReposition());
     }
 
     get slot() {
@@ -39,7 +46,8 @@ export class Positioner {
 
         const clock = Main.panel.statusArea.dateMenu.container;
         const sync = () => this.scheduleReposition();
-        clock.connectObject('notify::width', sync, 'notify::x', sync, this);
+        // notify::allocation also covers clock moves that change neither x nor width
+        clock.connectObject('notify::allocation', sync, this);
         const dateMenu = Main.panel.statusArea.dateMenu;
         dateMenu.connectObject('notify::hover', () => this._callbacks.onHover(), this);
         dateMenu.menu.connectObject('open-state-changed', () => this._callbacks.onHover(), this);
@@ -92,8 +100,9 @@ export class Positioner {
         const anchor = gapAligned
             ? this._topRow.x + this.notchActor.x + this.notchActor.width / 2
             : w / 2 + this._callbacks.getAnchorShift();
-        // A notch-like rest hangs flush from the top edge; otherwise center the pill in the top bar
-        const flush = this._settings.get_boolean('rest-notch') && !this._callbacks.isExpandedLayout();
+        // A notch-like rest hangs flush from the top edge; when it is on, the expanded island hangs
+        // from there too (its height exceeds the panel's), so the top stays stuck during morphs
+        const flush = this._settings.get_boolean('rest-notch');
         const y = flush ? 0 : Math.max(0, Math.floor((Main.panel.height - h) / 2));
         this._setPosition(Math.round(clock.x + clock.width / 2 - this._slot.x - anchor), y);
     }

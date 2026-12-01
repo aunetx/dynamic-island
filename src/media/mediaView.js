@@ -80,6 +80,7 @@ export class MediaView {
 
         this.controlsActor = new St.BoxLayout({ visible: false, y_align: Clutter.ActorAlign.CENTER });
         this._shuffleButton = this._button('shuffle', () => this._toggleShuffle(), true);
+        this._shuffleButton.add_style_class_name('di-btn-shuffle');
         this.controlsActor.add_child(this._shuffleButton);
         this._prevButton = this._button('previous', () => this._player?.previous());
         this.controlsActor.add_child(this._prevButton);
@@ -89,6 +90,7 @@ export class MediaView {
         this._nextButton = this._button('next', () => this._player?.next());
         this.controlsActor.add_child(this._nextButton);
         this._loopButton = this._button('repeat', () => this._toggleLoop(), true);
+        this._loopButton.add_style_class_name('di-btn-loop');
         this.controlsActor.add_child(this._loopButton);
 
         // Seekbar, using the same track-and-fill UI as the volume control
@@ -124,8 +126,11 @@ export class MediaView {
         this.seekActor.add_child(this._seekSlider.hitArea);
         this.seekActor.add_child(this._seekTotalLabel);
         this.seekActor.connect('notify::mapped', () => {
-            if (this.seekActor.mapped)
+            if (this.seekActor.mapped) {
                 this._scheduleSeekFill();
+                // The cached position can be up to a second old: re-read it as the bar appears
+                this._refreshPosition(false);
+            }
         });
     }
 
@@ -313,7 +318,8 @@ export class MediaView {
     }
 
     _toggleLoop() {
-        this._loopStatus = { None: 'Track', Track: 'Playlist', Playlist: 'None' }[this._loopStatus] ?? 'Track';
+        // Cycles no loop → playlist → track → no loop, matching the button's icon order
+        this._loopStatus = { None: 'Playlist', Playlist: 'Track', Track: 'None' }[this._loopStatus] ?? 'Playlist';
         this._syncControls();
         this._setProperty('LoopStatus', new GLib.Variant('s', this._loopStatus));
     }

@@ -51,7 +51,6 @@ export const Island = GObject.registerClass(
             this._positioner = new Positioner(this, this._topRow, settings, {
                 isMorphing: () => !!this._timeline || this._inMorph,
                 getAnchorShift: () => this._anchorShift,
-                isExpandedLayout: () => !!this._layout.expanded,
                 isShown: () => this._shown,
                 onHover: () => this._hover.onHover(),
                 onBeforeReplace: () => {
@@ -105,8 +104,6 @@ export const Island = GObject.registerClass(
             this._volume.init();
 
             this.connect('notify::hover', () => this._hover.onHover());
-            this.connect('notify::width', () => this._positioner.scheduleReposition());
-            this.connect('notify::height', () => this._positioner.scheduleReposition());
             this.connect('destroy', () => this._onDestroy());
             // Only matters when the rest height is 0 (follow the top bar): rebuild layouts when its height changes
             Main.panel.connectObject('notify::height', () => {
@@ -478,7 +475,10 @@ export const Island = GObject.registerClass(
                     padding: from.padding.map((v, i) => lerp(v, to.padding[i], p)),
                     spacing: lerp(from.spacing, to.spacing, p),
                     artSize: lerp(from.artSize, to.artSize, p),
-                    artRadius: lerp(from.artRadius, to.artRadius, p),
+                    // Interpolate the radius ratio instead of the absolute radius, so the cover's
+                    // shape morphs in step with its size instead of flipping in the first frames
+                    artRadius: lerp(from.artRadius / from.artSize, to.artRadius / to.artSize, p)
+                        * lerp(from.artSize, to.artSize, p),
                 }, lerp(fromWidth, toWidth, p), lerp(fromHeight, toHeight, p));
             });
             timeline.connect('stopped', (_t, finished) => {
