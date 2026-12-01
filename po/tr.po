@@ -1,10 +1,10 @@
-# Turkish translations for dynamic-island@bjagetic.
+# Turkish translations for dynamic-island@aunetx.
 # Copyright (C) 2024 the dynamic-island authors
-# This file is distributed under the same license as the dynamic-island@bjagetic package.
+# This file is distributed under the same license as the dynamic-island@aunetx package.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: dynamic-island@bjagetic\n"
+"Project-Id-Version: dynamic-island@aunetx\n"
 "Report-Msgid-Bugs-To: https://github.com/aunetx/dynamic-island/issues\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: \n"

@@ -1,6 +1,6 @@
 {
   "description": "Dynamic island around the clock that shows the music being played.",
-  "gettext-domain": "dynamic-island@bjagetic",
+  "gettext-domain": "dynamic-island@aunetx",
   "name": "Dynamic Island",
   "settings-schema": "org.gnome.shell.extensions.dynamic-island",
   "shell-version": [
@@ -11,6 +11,6 @@
     "50"
   ],
   "url": "https://github.com/basskibo/linux_dynamic_island",
-  "uuid": "dynamic-island@bjagetic",
+  "uuid": "dynamic-island@aunetx",
   "version": 7
 }

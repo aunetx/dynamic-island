@@ -269,7 +269,7 @@ class Island extends St.Widget {
             child: new St.Icon({icon_name: 'emblem-system-symbolic', style_class: 'di-tab-icon'}),
         });
         settingsButton.connect('clicked', () => Gio.Subprocess.new(
-            ['gnome-extensions', 'prefs', 'dynamic-island@bjagetic'], Gio.SubprocessFlags.NONE));
+            ['gnome-extensions', 'prefs', 'dynamic-island@aunetx'], Gio.SubprocessFlags.NONE));
         this._header.add_child(settingsButton);
         this._content.add_child(this._header);
         this._content.add_child(this._body);
