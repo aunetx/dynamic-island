@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/org/gnome/shell/extensions/dynamic-island">
+    <file preprocess="xml-stripblanks">icons/next.svg</file>
+    <file preprocess="xml-stripblanks">icons/pause.svg</file>
+    <file preprocess="xml-stripblanks">icons/play.svg</file>
+    <file preprocess="xml-stripblanks">icons/previous.svg</file>
+    <file preprocess="xml-stripblanks">icons/volume-1.svg</file>
+    <file preprocess="xml-stripblanks">icons/volume-2.svg</file>
+    <file preprocess="xml-stripblanks">icons/volume-x.svg</file>
+  </gresource>
+</gresources>

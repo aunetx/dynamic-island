@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dynamic-island" path="/org/gnome/shell/extensions/dynamic-island/">
+    <key name="language" type="s">
+      <default>'auto'</default>
+      <summary>Interface language ('auto' follows the system language, or a locale code such as 'en' or 'tr')</summary>
+    </key>
+    <key name="always-visible" type="b">
+      <default>false</default>
+      <summary>Keep the island visible as a compact pill even when nothing is active</summary>
+    </key>
+    <key name="idle-content" type="s">
+      <choices>
+        <choice value="empty"/><choice value="clock"/><choice value="icon"/>
+      </choices>
+      <default>'empty'</default>
+      <summary>Content shown inside the island when idle and always visible</summary>
+    </key>
+    <key name="idle-icon-path" type="s">
+      <default>''</default>
+      <summary>Path to a custom SVG or PNG icon used in minimal icon idle mode (empty uses default)</summary>
+    </key>
+    <key name="idle-expand-clock" type="b">
+      <default>true</default>
+      <summary>Show large clock and full date when the idle island is expanded</summary>
+    </key>
+    <key name="idle-expand-icon" type="b">
+      <default>true</default>
+      <summary>Show enlarged minimal or custom icon when the idle island is expanded</summary>
+    </key>
+    <key name="idle-expand-battery" type="b">
+      <default>true</default>
+      <summary>Show live battery status when the idle island is expanded (auto-hidden on desktops)</summary>
+    </key>
+    <key name="idle-expand-bluetooth" type="b">
+      <default>true</default>
+      <summary>Show live Bluetooth status when the idle island is expanded</summary>
+    </key>
+    <key name="idle-expand-volume" type="b">
+      <default>true</default>
+      <summary>Show quick volume slider when the idle island is expanded</summary>
+    </key>
+    <key name="position" type="s">
+      <choices>
+        <choice value="top-center"/><choice value="top-left"/><choice value="top-right"/>
+        <choice value="bottom-center"/><choice value="bottom-left"/><choice value="bottom-right"/>
+        <choice value="panel-left"/><choice value="panel-center-left"/>
+        <choice value="panel-center-right"/><choice value="panel-right"/>
+        <choice value="panel-notch"/>
+      </choices>
+      <default>'top-center'</default>
+      <summary>Island position on screen</summary>
+    </key>
+    <key name="margin" type="i">
+      <range min="0" max="300"/>
+      <default>6</default>
+      <summary>Distance from the screen edge (px)</summary>
+    </key>
+    <key name="width" type="i">
+      <range min="-10" max="800"/>
+      <default>0</default>
+      <summary>Minimum island width (px), 0 sizes it to the content, below 0 tightens the resting island</summary>
+    </key>
+    <key name="art-size" type="i">
+      <range min="16" max="40"/>
+      <default>26</default>
+      <summary>Cover art size in the resting island (px)</summary>
+    </key>
+    <key name="art-size-expanded" type="i">
+      <range min="32" max="120"/>
+      <default>56</default>
+      <summary>Cover art size in the expanded island (px)</summary>
+    </key>
+    <key name="art-shape" type="s">
+      <choices>
+        <choice value="auto"/><choice value="circle"/><choice value="rounded"/><choice value="square"/>
+      </choices>
+      <default>'auto'</default>
+      <summary>Cover art shape, auto is round when resting and rounded square when expanded</summary>
+    </key>
+    <key name="art-border" type="s">
+      <choices>
+        <choice value="none"/><choice value="subtle"/><choice value="white"/><choice value="accent"/>
+      </choices>
+      <default>'none'</default>
+      <summary>Frame around the cover art</summary>
+    </key>
+    <key name="art-compact" type="b">
+      <default>true</default>
+      <summary>Show the cover art in the resting island</summary>
+    </key>
+    <key name="art-spin" type="b">
+      <default>false</default>
+      <summary>Spin the cover like a vinyl record while playing</summary>
+    </key>
+    <key name="text-width" type="i">
+      <range min="40" max="600"/>
+      <default>230</default>
+      <summary>Maximum width of the title text (px), longer titles are ellipsized</summary>
+    </key>
+    <key name="expand-on" type="s">
+      <choices>
+        <choice value="hover"/><choice value="click"/><choice value="both"/>
+      </choices>
+      <default>'hover'</default>
+      <summary>What opens the details view</summary>
+    </key>
+<<<<<<< HEAD
+    <key name="dodge-duration" type="i">
+      <range min="1" max="60"/>
+      <default>5</default>
+      <summary>Seconds before the island silently returns to its home position after a temporary dodge</summary>
+    </key>
+    <key name="positioning-active" type="b">
+      <default>false</default>
+      <summary>Temporary placement mode triggered from Preferences to choose a permanent custom position</summary>
+    </key>
+    <key name="pin-active" type="b">
+      <default>false</default>
+      <summary>Whether a custom permanent position offset is currently saved</summary>
+    </key>
+    <key name="pin-offset-x" type="i">
+      <range min="-10000" max="10000"/>
+      <default>0</default>
+      <summary>Horizontal offset (px) of the saved custom island position</summary>
+    </key>
+    <key name="pin-offset-y" type="i">
+      <range min="-10000" max="10000"/>
+      <default>0</default>
+      <summary>Vertical offset (px) of the saved custom island position</summary>
+=======
+    <key name="auto-hide-enabled" type="b">
+      <default>true</default>
+      <summary>Hide the island after inactivity, pausing while hovered</summary>
+    </key>
+    <key name="auto-hide-delay" type="i">
+      <range min="1" max="300"/>
+      <default>10</default>
+      <summary>Auto-hide countdown in seconds after the pointer leaves</summary>
+    </key>
+    <key name="cover-dot-enabled" type="b">
+      <default>true</default>
+      <summary>Show a cover-art launcher beside the clock after auto-hide</summary>
+    </key>
+    <key name="cover-dot-size" type="i">
+      <range min="12" max="28"/>
+      <default>20</default>
+      <summary>Diameter of the clock-side cover-art launcher in pixels</summary>
+    </key>
+    <key name="dashboard-calendar" type="b">
+      <default>true</default>
+      <summary>Show the date strip in the expanded dashboard</summary>
+    </key>
+    <key name="dashboard-account" type="b">
+      <default>true</default>
+      <summary>Show the account photo and Camera launcher in the dashboard</summary>
+    </key>
+    <key name="dashboard-header" type="b">
+      <default>true</default>
+      <summary>Show the Nook, Tray, and settings header in the dashboard</summary>
+    </key>
+    <key name="animations-enabled" type="b">
+      <default>true</default>
+      <summary>Animate interface opening, closing, resizing, and feedback</summary>
+    </key>
+    <key name="animation-speed" type="i">
+      <range min="25" max="200"/>
+      <default>100</default>
+      <summary>Interface animation speed percentage, higher is faster</summary>
+>>>>>>> refs/remotes/origin/main
+    </key>
+    <key name="eq-style" type="s">
+      <choices>
+        <choice value="bars"/><choice value="spectrum"/><choice value="segments"/>
+        <choice value="solid"/><choice value="wave"/><choice value="ribbon"/>
+      </choices>
+      <default>'bars'</default>
+      <summary>Shape of the music visualizer</summary>
+    </key>
+    <key name="accent-color" type="s">
+      <default>'#ff6a00'</default>
+      <summary>Visualizer color (#rrggbb)</summary>
+    </key>
+    <key name="caffeine-manual-feedback" type="b">
+      <default>true</default>
+      <summary>Keep Caffeine automatic transitions silent and show feedback only for manual toggles outside fullscreen</summary>
+    </key>
+    <key name="show-notifications" type="b">
+      <default>true</default>
+      <summary>Show eligible app notification banners inside the island instead of native popups</summary>
+    </key>
+    <key name="show-volume" type="b">
+      <default>true</default>
+      <summary>Show volume and brightness changes (replaces GNOME pop-up)</summary>
+    </key>
+    <key name="show-battery" type="b">
+      <default>true</default>
+      <summary>Show charger plugged/unplugged</summary>
+    </key>
+    <key name="show-recording" type="b">
+      <default>true</default>
+      <summary>Show screen recording timer</summary>
+    </key>
+    <key name="show-bluetooth" type="b">
+      <default>true</default>
+      <summary>Show Bluetooth devices connecting</summary>
+    </key>
+    <key name="show-progress" type="b">
+      <default>true</default>
+      <summary>Show download and file copy progress</summary>
+    </key>
+  </schema>
+</schemalist>

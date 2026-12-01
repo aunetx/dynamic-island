@@ -1,0 +1,25 @@
+{
+  "description": "Dynamic island around the clock that shows the music being played.",
+  "name": "Dynamic Island",
+<<<<<<< HEAD
+  "settings-schema": "org.gnome.shell.extensions.dynamic-island",
+  "shell-version": [
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
+  ],
+  "url": "https://github.com/basskibo/linux_dynamic_island",
+  "uuid": "dynamic-island@bjagetic",
+  "version": 7
+=======
+  "description": "iOS-style live island that shows what's playing (Spotify, browsers, any MPRIS player). Also shows app notifications, volume and brightness, charger, screen recording, Bluetooth devices and download progress. Hover to expand, click to open the player.",
+  "shell-version": [
+    "50"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.dynamic-island",
+  "version-name": "3.6-gnome50",
+  "url": "https://github.com/yassine-mathlouthi/linux_dynamic_island"
+>>>>>>> refs/remotes/origin/main
+}
