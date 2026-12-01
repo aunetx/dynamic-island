@@ -104,10 +104,7 @@ export const Island = GObject.registerClass(
             this._applyGeometry(this._compact());
             this._volume.init();
 
-            this.connect('notify::hover', () => {
-                this._hover.onHover();
-                this._media.setSwitchHint(this.hover);
-            });
+            this.connect('notify::hover', () => this._hover.onHover());
             this.connect('notify::width', () => this._positioner.scheduleReposition());
             this.connect('notify::height', () => this._positioner.scheduleReposition());
             this.connect('destroy', () => this._onDestroy());
@@ -200,7 +197,8 @@ export const Island = GObject.registerClass(
             const source = event.get_source?.()
                 ?? global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
             for (let src = source; src && src !== this; src = src.get_parent()) {
-                if (src === this._volume.actor || src === this._media.seekActor || src === this._media.controlsActor || src instanceof St.Button)
+                if (src === this._volume.actor || src === this._media.seekActor ||
+                    src === this._media.controlsActor || src === this._media.sourceActor || src instanceof St.Button)
                     return Clutter.EVENT_PROPAGATE;
             }
             this._runSingleClickAction();
@@ -352,7 +350,6 @@ export const Island = GObject.registerClass(
             if (this._volume.actor.visible)
                 this._volume.scheduleFillSync();
             this._media.syncSeekTimer();
-            this._media.setSwitchHint(this.hover);
             this._setShown(hasMusic || alwaysVisible);
         }
 

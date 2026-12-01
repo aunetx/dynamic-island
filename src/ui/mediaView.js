@@ -35,34 +35,31 @@ export class MediaView {
         this._seekFillIdleId = 0;
         this._seekUILaterId = 0;
 
-        this._artBin = new St.Bin({ style_class: 'di-art', pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }) });
-        // BinLayout stack over the cover so the player-switcher button can sit on its top left
-        this.artActor = new St.Widget({
-            layout_manager: new Clutter.BinLayout(),
-            pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }),
-        });
-        this.artActor.add_child(this._artBin);
-        this._switchHint = false;
-        this._switchButton = new St.Button({
-            style_class: 'di-switch-btn',
-            visible: false,
-            reactive: true,
-            can_focus: false,
-            x_align: Clutter.ActorAlign.START,
-            y_align: Clutter.ActorAlign.START,
-            child: new St.Icon(),
-        });
-        this._switchButton.connect('clicked', () => this._callbacks.onSwitchPlayer?.());
-        this.artActor.add_child(this._switchButton);
+        this.artActor = new St.Bin({ style_class: 'di-art', pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }) });
 
         this.textActor = new St.BoxLayout({ style_class: 'di-text', x_expand: true, y_align: Clutter.ActorAlign.CENTER });
         // Through the layout manager: St.BoxLayout has `vertical` up to GNOME 47 and `orientation` from 48
         this.textActor.layout_manager.orientation = Clutter.Orientation.VERTICAL;
-        this.sourceActor = new St.BoxLayout({ style_class: 'di-source', visible: false });
+        // Hovering the source label reveals which player a click would switch to
+        this.sourceActor = new St.BoxLayout({
+            style_class: 'di-source',
+            visible: false,
+            reactive: true,
+            track_hover: true,
+        });
         this._sourceIcon = new St.Icon({ style_class: 'di-source-icon' });
         this._sourceLabel = new St.Label({ style_class: 'di-source-label', y_align: Clutter.ActorAlign.CENTER });
         this.sourceActor.add_child(this._sourceIcon);
         this.sourceActor.add_child(this._sourceLabel);
+        this._switchArrow = new St.Icon({ icon_name: 'go-next-symbolic', style_class: 'di-switch-arrow', visible: false });
+        this._switchLabel = new St.Label({ style_class: 'di-switch-label', y_align: Clutter.ActorAlign.CENTER, visible: false });
+        this.sourceActor.add_child(this._switchArrow);
+        this.sourceActor.add_child(this._switchLabel);
+        this.sourceActor.connect('notify::hover', () => this._syncSwitchHint());
+        this.sourceActor.connect('button-press-event', () => {
+            this._callbacks.onSwitchPlayer?.();
+            return Clutter.EVENT_STOP;
+        });
         this.textActor.add_child(this.sourceActor);
         this._title = new St.Label({ style_class: 'di-title' });
         this.artistActor = new St.Label({ style_class: 'di-artist', visible: false });
@@ -157,24 +154,16 @@ export class MediaView {
         this._nextButton.accessible_name = _('Next track');
         this._shuffleButton.accessible_name = _('Shuffle');
         this._loopButton.accessible_name = _('Loop');
-        this._switchButton.accessible_name = _('Switch player');
-    }
-
-    // Hovering the expanded player shows a button carrying the next MPRIS player's icon
-    setSwitchHint(active) {
-        if (this._destroyed)
-            return;
-        this._switchHint = active;
-        this._syncSwitchHint();
+        this.sourceActor.accessible_name = _('Switch player');
     }
 
     _syncSwitchHint() {
-        const next = this._switchHint && this._hasMusic && this._callbacks.isExpanded()
+        const next = this.sourceActor.hover && this._hasMusic && this._callbacks.isExpanded()
             ? this._callbacks.peekNextSource?.() ?? null
             : null;
-        this._switchButton.visible = !!next;
+        this._switchArrow.visible = this._switchLabel.visible = !!next;
         if (next)
-            this._switchButton.child.gicon = toGicon(next.artworkIcon ?? next.icon);
+            this._switchLabel.text = next.name;
     }
 
     // source is the app playing: {name, icon}
@@ -198,6 +187,7 @@ export class MediaView {
                 this._swapTrack(player);
             }
         }
+        this._syncSwitchHint();
     }
 
     raisePlayer() {
@@ -373,11 +363,11 @@ export class MediaView {
             return;
         const enabled = this._settings.get_boolean('art-spin');
         const spin = enabled && this._playing;
-        if (spin === !!this._artBin.get_transition('di-spin'))
+        if (spin === !!this.artActor.get_transition('di-spin'))
             return;
         if (spin) {
             // Plain transition, not ease(): ease() keeps the shell in "busy" mode for as long as it runs
-            const angle = this._artBin.rotation_angle_z % 360;
+            const angle = this.artActor.rotation_angle_z % 360;
             const transition = new Clutter.PropertyTransition({
                 property_name: 'rotation-angle-z',
                 duration: 8000,
@@ -386,11 +376,11 @@ export class MediaView {
             });
             transition.set_from(angle);
             transition.set_to(angle + 360);
-            this._artBin.add_transition('di-spin', transition);
+            this.artActor.add_transition('di-spin', transition);
         } else {
-            this._artBin.remove_transition('di-spin');
+            this.artActor.remove_transition('di-spin');
             if (!enabled)
-                this._artBin.rotation_angle_z = 0;
+                this.artActor.rotation_angle_z = 0;
         }
     }
 
@@ -409,7 +399,7 @@ export class MediaView {
             return;
         const radiusPx = `${Math.max(0, Math.round(this._lastArtRadius))}px`;
         const border = ART_BORDER[this._settings.get_string('art-border')]?.(this._settings);
-        this._artBin.style = `${this._artBackground} border-radius: ${radiusPx};` + (border ? ` border: ${border};` : '');
+        this.artActor.style = `${this._artBackground} border-radius: ${radiusPx};` + (border ? ` border: ${border};` : '');
     }
 
     _swapTrack(player) {
@@ -524,7 +514,7 @@ export class MediaView {
     destroy() {
         this._destroyed = true;
         this._artCancellable.cancel();
-        this._artBin.remove_transition('di-spin');
+        this.artActor.remove_transition('di-spin');
         if (this._seekTimerId) {
             GLib.source_remove(this._seekTimerId);
             this._seekTimerId = 0;
