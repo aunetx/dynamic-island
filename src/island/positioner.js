@@ -100,8 +100,9 @@ export class Positioner {
         const anchor = gapAligned
             ? this._topRow.x + this.notchActor.x + this.notchActor.width / 2
             : w / 2 + this._callbacks.getAnchorShift();
-        // A notch-like rest hangs flush from the top edge; otherwise center the pill in the top bar
-        const flush = this._settings.get_boolean('rest-notch') && !this._callbacks.isExpandedLayout();
+        // A notch-like rest hangs flush from the top edge; when it is on, the expanded island hangs
+        // from there too (its height exceeds the panel's), so the top stays stuck during morphs
+        const flush = this._settings.get_boolean('rest-notch');
         const y = flush ? 0 : Math.max(0, Math.floor((Main.panel.height - h) / 2));
         this._setPosition(Math.round(clock.x + clock.width / 2 - this._slot.x - anchor), y);
     }

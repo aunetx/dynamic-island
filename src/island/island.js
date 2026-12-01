@@ -51,7 +51,6 @@ export const Island = GObject.registerClass(
             this._positioner = new Positioner(this, this._topRow, settings, {
                 isMorphing: () => !!this._timeline || this._inMorph,
                 getAnchorShift: () => this._anchorShift,
-                isExpandedLayout: () => !!this._layout.expanded,
                 isShown: () => this._shown,
                 onHover: () => this._hover.onHover(),
                 onBeforeReplace: () => {
@@ -476,7 +475,10 @@ export const Island = GObject.registerClass(
                     padding: from.padding.map((v, i) => lerp(v, to.padding[i], p)),
                     spacing: lerp(from.spacing, to.spacing, p),
                     artSize: lerp(from.artSize, to.artSize, p),
-                    artRadius: lerp(from.artRadius, to.artRadius, p),
+                    // Interpolate the radius ratio instead of the absolute radius, so the cover's
+                    // shape morphs in step with its size instead of flipping in the first frames
+                    artRadius: lerp(from.artRadius / from.artSize, to.artRadius / to.artSize, p)
+                        * lerp(from.artSize, to.artSize, p),
                 }, lerp(fromWidth, toWidth, p), lerp(fromHeight, toHeight, p));
             });
             timeline.connect('stopped', (_t, finished) => {
