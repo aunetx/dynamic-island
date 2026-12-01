@@ -5,6 +5,10 @@
       <default>false</default>
       <summary>Keep the island visible as an empty black pill when nothing is playing</summary>
     </key>
+    <key name="idle-expand-volume" type="b">
+      <default>true</default>
+      <summary>Show the volume slider when hovering the always-visible idle island</summary>
+    </key>
     <key name="position" type="s">
       <choices>
         <choice value="top-center"/><choice value="top-left"/><choice value="top-right"/>

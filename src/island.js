@@ -83,7 +83,7 @@ export const Island = GObject.registerClass(
                 isNotch: () => this._positioner.isNotch,
                 isExpanded: () => this._expanded,
                 isBusy: () => this._volume.isDragging,
-                canExpand: () => this._media.hasMusic,
+                canExpand: () => this._canExpand(),
                 onSetExpanded: expanded => this._setExpanded(expanded),
             });
 
@@ -116,6 +116,7 @@ export const Island = GObject.registerClass(
             }, this);
             settings.connectObject(
                 'changed::always-visible', () => this._refresh(),
+                'changed::idle-expand-volume', () => this._refresh(),
                 'changed::position', () => this._positioner.place(),
                 'changed::eq-style', () => {
                     this._visualizer.syncStyle();
@@ -255,6 +256,13 @@ export const Island = GObject.registerClass(
             return !this._media.hasMusic && this._settings.get_boolean('always-visible');
         }
 
+        // The island can grow a details view when music is playing, or when the always-visible
+        // pill is allowed to expand into the volume slider
+        _canExpand() {
+            return this._media.hasMusic ||
+                (this._isIdle() && this._settings.get_boolean('idle-expand-volume'));
+        }
+
         _compact() {
             const base = this._positioner.slot ? this._layouts.panelCompact : this._layouts.compact;
             if (this._isIdle()) {
@@ -295,7 +303,7 @@ export const Island = GObject.registerClass(
 
         _runSingleClickAction() {
             // First click opens the details; a second click raises the player
-            if (!this._expanded && this._media.hasMusic && this._settings.get_string('expand-on') !== 'hover') {
+            if (!this._expanded && this._canExpand() && this._settings.get_string('expand-on') !== 'hover') {
                 this._setExpanded(true);
                 return;
             }
@@ -308,10 +316,13 @@ export const Island = GObject.registerClass(
                 return;
             const hasMusic = this._media.hasMusic;
             const alwaysVisible = this._settings.get_boolean('always-visible');
+            const idleVolume = this._settings.get_boolean('idle-expand-volume');
 
             this._morph(() => {
                 const expandedMusic = hasMusic && this._expanded;
-                const notch = this._positioner.isNotch && !expandedMusic;
+                const expandedIdle = !hasMusic && alwaysVisible && idleVolume && this._expanded;
+                const expanded = expandedMusic || expandedIdle;
+                const notch = this._positioner.isNotch && !expanded;
 
                 this._media.artActor.visible = hasMusic && (expandedMusic || this._settings.get_boolean('art-compact'));
                 this._media.textActor.visible = hasMusic && !notch;
@@ -319,7 +330,7 @@ export const Island = GObject.registerClass(
                 this._media.artistActor.visible = expandedMusic;
                 this._media.sourceActor.visible = expandedMusic && this._media.hasSourceName;
                 this._media.controlsActor.visible = expandedMusic;
-                this._volume.actor.visible = expandedMusic;
+                this._volume.actor.visible = expanded;
                 this._visualizer.actor.visible = hasMusic && !expandedMusic;
                 this._topRow.visible = true;
             });
@@ -396,7 +407,7 @@ export const Island = GObject.registerClass(
                 ? (expanded
                     ? [this._media.sourceActor, this._media.artistActor, this._media.controlsActor, this._volume.actor, ...appearing]
                     : [this._visualizer.actor])
-                : [];
+                : (expanded ? [this._volume.actor] : []);
             for (const actor of fadeTargets) {
                 if (actor.visible) {
                     actor.opacity = 0;
@@ -427,7 +438,7 @@ export const Island = GObject.registerClass(
 
             this.set_size(-1, -1);
             change();
-            const canExpand = this._media.hasMusic;
+            const canExpand = this._canExpand();
             this._layout = this._expanded && canExpand ? this._expandedGeometry() : this._compact();
             const to = this._layout;
             const shiftTo = this._stateShift(to);
