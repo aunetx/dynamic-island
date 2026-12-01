@@ -185,7 +185,7 @@ export class MediaView {
         this._updateSeekLabels();
         this._applySeekFill(false);
         this._refreshPosition(false);
-        this._syncSeekTimer();
+        this.syncSeekTimer();
     }
 
     syncControls() {

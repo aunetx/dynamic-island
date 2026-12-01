@@ -87,12 +87,11 @@ function methodCall(conn, sender, path, iface, method, params, invocation) {
     }
     invocation.return_value(null);
     if (iface === PLAYER) {
-        const changed = new GLib.Variant('a{sv}', {
-            PlaybackStatus: getProperty(conn, null, PATH, PLAYER, 'PlaybackStatus'),
-            Metadata: metadata(),
-        });
         conn.emit_signal(null, PATH, 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
-            new GLib.Variant('(sa{sv}as)', [PLAYER, changed, []]));
+            new GLib.Variant('(sa{sv}as)', [PLAYER, {
+                PlaybackStatus: getProperty(conn, null, PATH, PLAYER, 'PlaybackStatus'),
+                Metadata: metadata(),
+            }, []]));
     }
 }
 
