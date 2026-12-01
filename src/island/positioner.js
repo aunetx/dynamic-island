@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -11,7 +12,7 @@ export class Positioner {
         this._callbacks = callbacks;
         this._destroyed = false;
         this._slot = null;
-        this._repositionIdleId = 0;
+        this._repositionLaterId = 0;
 
         // Gap the clock shows through
         this.notchActor = new St.Widget({ visible: false, x_expand: true });
@@ -66,12 +67,13 @@ export class Positioner {
         this._callbacks.onAfterReplace();
     }
 
-    // Defer repositioning past Clutter's allocation cycle to avoid invalidating stage views mid-allocation
+    // Defer repositioning to just before the next redraw: laters run after the frame's allocation
+    // cycle, so the clock and island values read here are never one frame behind (an idle could be)
     scheduleReposition() {
-        if (this._destroyed || this._repositionIdleId)
+        if (this._destroyed || this._repositionLaterId)
             return;
-        this._repositionIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-            this._repositionIdleId = 0;
+        this._repositionLaterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this._repositionLaterId = 0;
             this.reposition();
             return GLib.SOURCE_REMOVE;
         });
@@ -80,13 +82,17 @@ export class Positioner {
     reposition() {
         if (this._destroyed || !this._island.get_stage())
             return;
-        const w = this._island.visible && this._island.width > 0
-            ? this._island.width
-            : this._island.get_preferred_width(-1)[1];
-        const h = this._island.visible && this._island.height > 0
-            ? this._island.height
-            : this._island.get_preferred_height(w)[1];
+        // While morphing, the live size is the interpolated truth; at rest, use the preferred
+        // size, as the island's size can be stale after a morph cut short by hiding the island
+        const [w, h] = this._callbacks.isMorphing() && this._island.visible
+            ? [this._island.width, this._island.height]
+            : this._preferredSize();
         this.repositionForSize(w, h);
+    }
+
+    _preferredSize() {
+        const w = this._island.get_preferred_width(-1)[1];
+        return [w, this._island.get_preferred_height(w)[1]];
     }
 
     repositionForSize(w, h) {
@@ -116,9 +122,9 @@ export class Positioner {
 
     destroy() {
         this._destroyed = true;
-        if (this._repositionIdleId) {
-            GLib.Source.remove(this._repositionIdleId);
-            this._repositionIdleId = 0;
+        if (this._repositionLaterId) {
+            global.compositor.get_laters().remove(this._repositionLaterId);
+            this._repositionLaterId = 0;
         }
         this._disconnectDateMenu();
         this._slot = null;
