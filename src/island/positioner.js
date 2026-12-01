@@ -5,9 +5,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 export class Positioner {
-    constructor(island, topRow, settings, callbacks) {
+    constructor(island, settings, callbacks) {
         this._island = island;
-        this._topRow = topRow;
         this._settings = settings;
         this._callbacks = callbacks;
         this._destroyed = false;
@@ -109,7 +108,7 @@ export class Positioner {
             this.notchActor.width = this._gapWidth(clock);
         const gapAligned = this.notchActor.visible && this._island.visible && !this._callbacks.isMorphing();
         const anchor = gapAligned
-            ? this._topRow.x + this.notchActor.x + this.notchActor.width / 2
+            ? this._callbacks.getGapCenter()
             : w / 2 + this._callbacks.getAnchorShift();
         // A notch-like rest hangs flush from the top edge; when it is on, the expanded island hangs
         // from there too (its height exceeds the panel's), so the top stays stuck during morphs
@@ -125,9 +124,9 @@ export class Positioner {
             return;
         this._lastLogSig = sig;
         console.log(`dynamic-island: placed at (${x},${y}) size=${w}x${h} gapAligned=${gapAligned} morphing=${this._callbacks.isMorphing()} ` +
-            `clock=${clock.x.toFixed(1)}+${clock.width.toFixed(1)} slot.x=${this._slot.x.toFixed(1)} ` +
-            `notch=${this.notchActor.visible}@${this.notchActor.x.toFixed(1)}+${this.notchActor.width.toFixed(1)} ` +
-            `topRow.x=${this._topRow.x.toFixed(1)} shift=${this._callbacks.getAnchorShift().toFixed(1)} ` +
+            `gap=${this._callbacks.getGapCenter().toFixed(1)} shift=${this._callbacks.getAnchorShift().toFixed(1)} ` +
+            `clock=${clock.x.toFixed(1)}+${clock.width.toFixed(1)} slot=${this._slot.x.toFixed(1)}` +
+            `${this._island.get_parent() === this._slot ? '' : '/BAD-PARENT'} allocX=${this._island.allocation.x1.toFixed(1)} ` +
             `panelH=${Main.panel.height}`);
     }
 
@@ -148,7 +147,6 @@ export class Positioner {
         this._disconnectDateMenu();
         this._slot = null;
         this._island = null;
-        this._topRow = null;
         this._settings = null;
         this._callbacks = null;
     }

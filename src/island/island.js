@@ -48,9 +48,16 @@ export const Island = GObject.registerClass(
             this._topRow = new St.BoxLayout({ x_expand: true, y_align: Clutter.ActorAlign.CENTER });
             this.add_child(this._topRow);
 
-            this._positioner = new Positioner(this, this._topRow, settings, {
+            this._positioner = new Positioner(this, settings, {
                 isMorphing: () => !!this._timeline || this._inMorph,
                 getAnchorShift: () => this._anchorShift,
+                // Gap centre from island's left edge, from the layout state instead of the notch's
+                // laid-out x: the notch is hidden while expanded, so its allocated x goes stale
+                getGapCenter: () => {
+                    const pad = this._geometry.padding;
+                    const art = this._media.artActor.visible ? this._geometry.artSize + this._geometry.spacing : 0;
+                    return pad[3] + art + this._positioner.notchActor.width / 2;
+                },
                 isShown: () => this._shown,
                 onHover: () => this._hover.onHover(),
                 onBeforeReplace: () => {
