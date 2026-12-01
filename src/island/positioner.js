@@ -125,7 +125,11 @@ export class Positioner {
         // from there too (its height exceeds the panel's), so the top stays stuck during morphs
         const flush = this._settings.get_boolean('rest-notch');
         const y = flush ? 0 : Math.max(0, Math.floor((Main.panel.height - h) / 2));
-        const x = Math.round(clock.x + clock.width / 2 - this._slot.x - anchor);
+        // Anchor in stage coordinates: this never depends on the clock and the slot sharing a
+        // parent frame, as reading their local x would, and any intermediate container cancels out
+        const clockX = clock.get_transformed_position()[0];
+        const slotX = this._slot.get_transformed_position()[0];
+        const x = Math.round(clockX + clock.width / 2 - slotX - anchor);
         this._setPosition(x, y);
 
         // Temporary diagnostics for the first-show misplacement: log whenever the placement or the
@@ -137,7 +141,7 @@ export class Positioner {
         const alloc = this._island.allocation;
         console.log(`dynamic-island: placed at (${x},${y}) size=${w}x${h} gapAligned=${gapAligned} morphing=${this._callbacks.isMorphing()} exp=${this._callbacks.isExpanded()} ` +
             `gap=${this._callbacks.getGapCenter().toFixed(1)} shift=${this._callbacks.getAnchorShift().toFixed(1)} ` +
-            `clock=${clock.x.toFixed(1)}+${clock.width.toFixed(1)} slot=${this._slot.x.toFixed(1)}` +
+            `clock=${clockX.toFixed(1)}+${clock.width.toFixed(1)} (local ${clock.x.toFixed(1)}) slot=${slotX.toFixed(1)} (local ${this._slot.x.toFixed(1)})` +
             `${this._island.get_parent() === this._slot ? '' : '/BAD-PARENT'} ` +
             `alloc=${alloc.x1.toFixed(1)},${alloc.y1.toFixed(1)} ${(alloc.x2 - alloc.x1).toFixed(1)}x${(alloc.y2 - alloc.y1).toFixed(1)} ` +
             `panelH=${Main.panel.height}`);
