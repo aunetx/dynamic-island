@@ -104,6 +104,14 @@ export const Island = GObject.registerClass(
             this._volume.init();
 
             this.connect('notify::hover', () => this._hover.onHover());
+            // A morph cut short by hiding the island would freeze its timeline (it cannot advance
+            // while unmapped) and keep the positioner in its morphing mode forever
+            this.connect('notify::mapped', () => {
+                if (!this.mapped && this._timeline) {
+                    this._timeline.stop();
+                    this._timeline = null;
+                }
+            });
             this.connect('destroy', () => this._onDestroy());
             // Only matters when the rest height is 0 (follow the top bar): rebuild layouts when its height changes
             Main.panel.connectObject('notify::height', () => {
