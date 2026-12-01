@@ -51,10 +51,16 @@ export class MediaView {
         this._sourceLabel = new St.Label({ style_class: 'di-source-label', y_align: Clutter.ActorAlign.CENTER });
         this.sourceActor.add_child(this._sourceIcon);
         this.sourceActor.add_child(this._sourceLabel);
-        this._switchArrow = new St.Icon({ icon_name: 'go-next-symbolic', style_class: 'di-switch-arrow', visible: false });
-        this._switchLabel = new St.Label({ style_class: 'di-switch-label', y_align: Clutter.ActorAlign.CENTER, visible: false });
-        this.sourceActor.add_child(this._switchArrow);
-        this.sourceActor.add_child(this._switchLabel);
+        // The hint stays allocated whenever it can apply, so hovering never resizes the island
+        this._switchHintRow = new St.BoxLayout({ style_class: 'di-switch-hint', visible: false, opacity: 0 });
+        this._switchArrow = new St.Icon({ icon_name: 'go-next-symbolic', style_class: 'di-switch-arrow' });
+        this._switchIcon = new St.Icon({ style_class: 'di-switch-icon' });
+        this._switchLabel = new St.Label({ style_class: 'di-switch-label', y_align: Clutter.ActorAlign.CENTER });
+        this._switchHintRow.add_child(this._switchArrow);
+        this._switchHintRow.add_child(this._switchIcon);
+        this._switchHintRow.add_child(this._switchLabel);
+        this.sourceActor.add_child(this._switchHintRow);
+        this._switchActive = false;
         this.sourceActor.connect('notify::hover', () => this._syncSwitchHint());
         this.sourceActor.connect('button-press-event', () => {
             this._callbacks.onSwitchPlayer?.();
@@ -158,12 +164,24 @@ export class MediaView {
     }
 
     _syncSwitchHint() {
-        const next = this.sourceActor.hover && this._hasMusic && this._callbacks.isExpanded()
+        const next = this._hasMusic && this._callbacks.isExpanded()
             ? this._callbacks.peekNextSource?.() ?? null
             : null;
-        this._switchArrow.visible = this._switchLabel.visible = !!next;
-        if (next)
-            this._switchLabel.text = next.name;
+        this._switchHintRow.visible = !!next;
+        if (!next)
+            return;
+        this._switchIcon.gicon = toGicon(next.icon);
+        this._switchLabel.text = next.name;
+        const active = this.sourceActor.hover;
+        if (active === this._switchActive)
+            return;
+        this._switchActive = active;
+        this._switchHintRow.remove_all_transitions();
+        this._switchHintRow.ease({
+            opacity: active ? 255 : 0,
+            duration: 140,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+        });
     }
 
     // source is the app playing: {name, icon}
