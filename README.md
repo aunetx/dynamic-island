@@ -4,6 +4,8 @@ A macOS-style dynamic island for GNOME Shell. It sits in the top bar, around the
 
 Supports GNOME Shell 46–50.
 
+> **Note**: this extension is entirely vibecoded. It is a test made for personal use only, and is not intended to be released on extensions.gnome.org.
+
 ## Features
 
 - **Media player** — album art, track title and artist, play/pause and track controls, from any MPRIS player
@@ -41,11 +43,11 @@ gnome-extensions enable dynamic-island@aunetx
 
 ## Translations
 
-Translations use standard gettext and follow the session language automatically. Currently available: **English** (source strings) and **Turkish** (`po/tr.po`).
+Translations use standard gettext and follow the session language automatically. Currently available: **English** (source strings), **French** (`po/fr.po`) and **Turkish** (`po/tr.po`).
 
 To add a language, copy `po/dynamic-island@aunetx.pot` to `po/<code>.po` (e.g. `po/de.po`), fill in the header and the `msgstr` values keeping `%s`/`%d` specifiers intact, then rebuild with `make pack`.
 
 ## Credits
 
+- [droithim](https://github.com/droithim/linux_dynamic_island) — this extension started from his fork of the original, and he contributed the idle modes, minimalist volume control, positioning and GNOME 50 / Wayland stability fixes
 - [basskibo / Bojan Jagetic](https://github.com/basskibo/linux_dynamic_island) — original Dynamic Island extension
-- [@droithim](https://github.com/droithim) — idle modes, minimalist volume control, positioning and GNOME 50 / Wayland stability fixes

@@ -1,0 +1,319 @@
+# French translations for dynamic-island@aunetx.
+# Copyright (C) 2026 the dynamic-island authors
+# This file is distributed under the same license as the dynamic-island@aunetx package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: dynamic-island@aunetx\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-01 20:40+0100\n"
+"PO-Revision-Date: 2026-12-01 21:00+0100\n"
+"Last-Translator: aunetx <aunetx@users.noreply.github.com>\n"
+"Language-Team: French <https://github.com/aunetx/dynamic-island>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/media/mediaView.js:162
+msgid "Previous track"
+msgstr "Piste précédente"
+
+#: src/media/mediaView.js:163 src/media/mediaView.js:234
+msgid "Pause"
+msgstr "Pause"
+
+#: src/media/mediaView.js:164
+msgid "Next track"
+msgstr "Piste suivante"
+
+#: src/media/mediaView.js:165
+msgid "Shuffle"
+msgstr "Lecture aléatoire"
+
+#: src/media/mediaView.js:166
+msgid "Loop"
+msgstr "Répéter"
+
+#: src/media/mediaView.js:167
+msgid "Switch player"
+msgstr "Changer de lecteur"
+
+#: src/media/volumeControl.js:78 src/media/volumeControl.js:110
+#: src/media/volumeControl.js:169
+#, javascript-format
+msgid "%d%%"
+msgstr "%d %%"
+
+#: src/media/volumeControl.js:108 src/media/volumeControl.js:170
+msgid "Unmute"
+msgstr "Réactiver le son"
+
+#: src/media/volumeControl.js:109
+msgid "Volume"
+msgstr "Volume"
+
+#: src/prefs/appearanceGroups.js:14
+msgid "Cover art"
+msgstr "Pochette"
+
+#: src/prefs/appearanceGroups.js:17
+msgid "Rest cover size"
+msgstr "Taille de la pochette au repos"
+
+#: src/prefs/appearanceGroups.js:18
+msgid "Cover size in the resting pill, in pixels"
+msgstr "Taille de la pochette dans la pilule au repos, en pixels"
+
+#: src/prefs/appearanceGroups.js:26
+msgid "Hover cover size"
+msgstr "Taille de la pochette au survol"
+
+#: src/prefs/appearanceGroups.js:27
+msgid "Cover size in the details view, in pixels"
+msgstr "Taille de la pochette dans la vue détaillée, en pixels"
+
+#: src/prefs/appearanceGroups.js:37 src/prefs/appearanceGroups.js:105
+msgid "Shape"
+msgstr "Forme"
+
+#: src/prefs/appearanceGroups.js:39
+msgid "Auto (round, rounded when expanded)"
+msgstr "Auto (ronde, arrondie une fois agrandie)"
+
+#: src/prefs/appearanceGroups.js:40
+msgid "Circle"
+msgstr "Cercle"
+
+#: src/prefs/appearanceGroups.js:41
+msgid "Rounded square"
+msgstr "Carré arrondi"
+
+#: src/prefs/appearanceGroups.js:42
+msgid "Square"
+msgstr "Carré"
+
+#: src/prefs/appearanceGroups.js:48
+msgid "Frame"
+msgstr "Cadre"
+
+#: src/prefs/appearanceGroups.js:50
+msgid "None"
+msgstr "Aucun"
+
+#: src/prefs/appearanceGroups.js:51
+msgid "Subtle"
+msgstr "Discret"
+
+#: src/prefs/appearanceGroups.js:52
+msgid "White"
+msgstr "Blanc"
+
+#: src/prefs/appearanceGroups.js:53
+msgid "Visualizer color"
+msgstr "Couleur du visualiseur"
+
+#: src/prefs/appearanceGroups.js:58
+msgid "Show when resting"
+msgstr "Afficher au repos"
+
+#: src/prefs/appearanceGroups.js:59
+msgid "Turn off for a narrower island"
+msgstr "Désactivez pour une île plus étroite"
+
+#: src/prefs/appearanceGroups.js:66
+msgid "Spin like a vinyl"
+msgstr "Tourner comme un vinyle"
+
+#: src/prefs/appearanceGroups.js:67
+msgid "Turns while playing, looks best with the circle shape"
+msgstr "Tourne pendant la lecture, plus joli avec la forme ronde"
+
+#: src/prefs/appearanceGroups.js:77
+msgid "Controls"
+msgstr "Commandes"
+
+#: src/prefs/appearanceGroups.js:79
+msgid "Volume slider"
+msgstr "Curseur de volume"
+
+#: src/prefs/appearanceGroups.js:80
+msgid "Seekbar"
+msgstr "Barre de progression"
+
+#: src/prefs/appearanceGroups.js:80
+msgid "Only shown for tracks with a known length"
+msgstr "Uniquement pour les pistes dont la durée est connue"
+
+#: src/prefs/appearanceGroups.js:81
+msgid "Shuffle button"
+msgstr "Bouton de lecture aléatoire"
+
+#: src/prefs/appearanceGroups.js:81
+msgid "Only shown when the player supports shuffle"
+msgstr "Uniquement si le lecteur prend en charge la lecture aléatoire"
+
+#: src/prefs/appearanceGroups.js:82
+msgid "Loop button"
+msgstr "Bouton de répétition"
+
+#: src/prefs/appearanceGroups.js:82
+msgid "Only shown when the player supports loop"
+msgstr "Uniquement si le lecteur prend en charge la répétition"
+
+#: src/prefs/appearanceGroups.js:94
+msgid "Music visualizer"
+msgstr "Visualiseur musical"
+
+#: src/prefs/appearanceGroups.js:97
+msgid "Bars"
+msgstr "Barres"
+
+#: src/prefs/appearanceGroups.js:98
+msgid "Spectrum"
+msgstr "Spectre"
+
+#: src/prefs/appearanceGroups.js:99
+msgid "Segments"
+msgstr "Segments"
+
+#: src/prefs/appearanceGroups.js:100
+msgid "Solid"
+msgstr "Plein"
+
+#: src/prefs/appearanceGroups.js:101
+msgid "Wave"
+msgstr "Onde"
+
+#: src/prefs/appearanceGroups.js:102
+msgid "Ribbon"
+msgstr "Ruban"
+
+#: src/prefs/appearanceGroups.js:130
+msgid "Back to orange"
+msgstr "Revenir à l'orange"
+
+#: src/prefs/appearanceGroups.js:135
+msgid "Color"
+msgstr "Couleur"
+
+#: src/prefs/generalGroups.js:6
+msgid "General"
+msgstr "Général"
+
+#: src/prefs/generalGroups.js:9
+msgid "Always visible"
+msgstr "Toujours visible"
+
+#: src/prefs/generalGroups.js:10
+msgid ""
+"Keep the island on screen as an empty black pill when nothing is playing"
+msgstr ""
+"Garde l'île à l'écran sous la forme d'une pilule noire vide quand rien n'est "
+"en lecture"
+
+#: src/prefs/generalGroups.js:17
+msgid "Volume slider when idle"
+msgstr "Curseur de volume au repos"
+
+#: src/prefs/generalGroups.js:18
+msgid "Open the volume slider on hover or click when nothing is playing"
+msgstr ""
+"Ouvre le curseur de volume au survol ou au clic quand rien n'est en lecture"
+
+#: src/prefs/layoutGroups.js:11
+msgid "Size"
+msgstr "Taille"
+
+#: src/prefs/layoutGroups.js:14
+msgid "Rest height"
+msgstr "Hauteur au repos"
+
+#: src/prefs/layoutGroups.js:15
+msgid "Height of the resting pill in pixels, 0 follows the top bar height"
+msgstr ""
+"Hauteur de la pilule au repos en pixels ; 0 suit la hauteur de la barre "
+"supérieure"
+
+#: src/prefs/layoutGroups.js:22
+msgid "Rest width"
+msgstr "Largeur au repos"
+
+#: src/prefs/layoutGroups.js:23
+msgid "Minimum width of the resting pill in pixels, 0 fits the content"
+msgstr ""
+"Largeur minimale de la pilule au repos en pixels ; 0 s'adapte au contenu"
+
+#: src/prefs/layoutGroups.js:30
+msgid "Notch-like rest"
+msgstr "Repos façon encoche"
+
+#: src/prefs/layoutGroups.js:31
+msgid "Hang the resting pill flush from the top edge of the screen"
+msgstr "Accroche la pilule au repos bord à bord avec le haut de l'écran"
+
+#: src/prefs/layoutGroups.js:37
+msgid "Clock margin"
+msgstr "Marge de l'horloge"
+
+#: src/prefs/layoutGroups.js:38
+msgid ""
+"Extra pixels between the clock and the resting pill on each side, negative "
+"tightens it"
+msgstr ""
+"Pixels supplémentaires entre l'horloge et la pilule au repos de chaque "
+"côté ; négatif les rapproche"
+
+#: src/prefs/layoutGroups.js:45
+msgid "Max text width"
+msgstr "Largeur maximale du texte"
+
+#: src/prefs/layoutGroups.js:46
+msgid "Longer titles are cut with an ellipsis, lower makes the island narrower"
+msgstr ""
+"Les titres trop longs sont tronqués avec des points de suspension ; plus "
+"bas, l'île est plus étroite"
+
+#: src/prefs/layoutGroups.js:53
+msgid "Hover"
+msgstr "Survol"
+
+#: src/prefs/layoutGroups.js:54
+msgid "Click"
+msgstr "Clic"
+
+#: src/prefs/layoutGroups.js:57
+msgid "Open details on"
+msgstr "Ouvrir les détails au"
+
+#: src/prefs/layoutGroups.js:58
+msgid "With click, a second click opens the player"
+msgstr "Avec un clic, un second clic ouvre le lecteur"
+
+#: src/prefs/layoutGroups.js:77
+msgid "Reset to defaults"
+msgstr "Réinitialiser les réglages"
+
+#: src/prefs/layoutGroups.js:78
+msgid "Restore all settings to their original default values"
+msgstr "Rétablit tous les réglages à leurs valeurs par défaut"
+
+#: src/prefs/layoutGroups.js:82 src/prefs/layoutGroups.js:92
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#: src/prefs/layoutGroups.js:88
+msgid "Reset all settings?"
+msgstr "Réinitialiser tous les réglages ?"
+
+#: src/prefs/layoutGroups.js:89
+msgid ""
+"All Dynamic Island preferences will be restored to their default values."
+msgstr ""
+"Toutes les préférences de Dynamic Island seront rétablies à leurs valeurs "
+"par défaut."
+
+#: src/prefs/layoutGroups.js:91
+msgid "Cancel"
+msgstr "Annuler"
