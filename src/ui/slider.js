@@ -10,6 +10,7 @@ export class Slider {
         this._dragging = false;
         this._grab = null;
         this._eventId = 0;
+        this._fillTarget = -1;
 
         this.hitArea = new St.Widget({
             reactive: true,
@@ -54,6 +55,9 @@ export class Slider {
         if (trackWidth <= 0)
             return;
         const targetWidth = Math.round(trackWidth * Math.max(0, Math.min(1, level)));
+        if (targetWidth === this._fillTarget)
+            return;
+        this._fillTarget = targetWidth;
         if (animate && this.hitArea.visible && !this._dragging) {
             this.fill.ease({
                 width: targetWidth,
@@ -132,11 +136,6 @@ export class Slider {
             this.track.add_style_class_name('di-vol-track-active');
         else
             this.track.remove_style_class_name('di-vol-track-active');
-        this.track.ease({
-            height: active ? 7 : 6,
-            duration: 160,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        });
     }
 
     _endDrag() {

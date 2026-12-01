@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Graphene from 'gi://Graphene';
+import Meta from 'gi://Meta';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -31,6 +32,8 @@ export class MediaView {
         this._positionUs = 0;
         this._seekTimerId = 0;
         this._seekProxy = null;
+        this._seekFillIdleId = 0;
+        this._seekUILaterId = 0;
 
         this.artActor = new St.Bin({ style_class: 'di-art', pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }) });
 
@@ -51,7 +54,7 @@ export class MediaView {
         this.textActor.add_child(this.artistActor);
 
         this.controlsActor = new St.BoxLayout({ visible: false, y_align: Clutter.ActorAlign.CENTER });
-        this._shuffleButton = this._button('shuffle', () => this._toggleShuffle());
+        this._shuffleButton = this._button('shuffle', () => this._toggleShuffle(), true);
         this.controlsActor.add_child(this._shuffleButton);
         this._prevButton = this._button('previous', () => this._player?.previous());
         this.controlsActor.add_child(this._prevButton);
@@ -60,7 +63,7 @@ export class MediaView {
         this.controlsActor.add_child(this._playButton);
         this._nextButton = this._button('next', () => this._player?.next());
         this.controlsActor.add_child(this._nextButton);
-        this._loopButton = this._button('repeat', () => this._toggleLoop());
+        this._loopButton = this._button('repeat', () => this._toggleLoop(), true);
         this.controlsActor.add_child(this._loopButton);
 
         // Seekbar, using the same track-and-fill UI as the volume control
@@ -80,7 +83,7 @@ export class MediaView {
             },
             onDragEnd: () => this._commitSeek(),
         });
-        this._seekSlider.track.connect('notify::width', () => this._applySeekFill(false));
+        this._seekSlider.track.connect('notify::width', () => this._scheduleSeekFill());
         this._seekElapsedLabel = new St.Label({
             style_class: 'di-vol-percent',
             y_align: Clutter.ActorAlign.CENTER,
@@ -95,6 +98,10 @@ export class MediaView {
         this.seekActor.add_child(this._seekElapsedLabel);
         this.seekActor.add_child(this._seekSlider.hitArea);
         this.seekActor.add_child(this._seekTotalLabel);
+        this.seekActor.connect('notify::mapped', () => {
+            if (this.seekActor.mapped)
+                this._scheduleSeekFill();
+        });
     }
 
     get hasMusic() {
@@ -109,8 +116,11 @@ export class MediaView {
         return !!this._sourceLabel.text;
     }
 
-    _button(name, callback) {
-        const button = new St.Button({ style_class: 'di-btn', child: new St.Icon({ gicon: loadIcon(name) }) });
+    _button(name, callback, small = false) {
+        const button = new St.Button({
+            style_class: small ? 'di-btn di-btn-sm' : 'di-btn',
+            child: new St.Icon({ gicon: loadIcon(name) }),
+        });
         button.connect('clicked', callback);
         return button;
     }
@@ -182,8 +192,7 @@ export class MediaView {
         this._trackId = metadata?.['mpris:trackid']?.deepUnpack() ?? null;
         this._lengthUs = metadata?.['mpris:length']?.deepUnpack() ?? 0;
         this._syncControls();
-        this._updateSeekLabels();
-        this._applySeekFill(false);
+        this._updateSeekUI(false);
         this._refreshPosition(false);
         this.syncSeekTimer();
     }
@@ -233,9 +242,36 @@ export class MediaView {
         this._seekSlider.setValue(level, animate);
     }
 
+    // Like the volume control, the fill must only be applied once the new allocation is known
+    _scheduleSeekFill() {
+        if (this._destroyed || this._seekFillIdleId)
+            return;
+        this._seekFillIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._seekFillIdleId = 0;
+            this._applySeekFill(false);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // Applies position changes right before the next redraw, so actors are never resized mid-frame
+    _updateSeekUI(animate) {
+        if (this._destroyed || this._seekUILaterId)
+            return;
+        this._seekUILaterId = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this._seekUILaterId = 0;
+            this._applySeekFill(animate);
+            this._updateSeekLabels();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     _updateSeekLabels() {
-        this._seekElapsedLabel.text = this._formatTime(this._positionUs);
-        this._seekTotalLabel.text = this._formatTime(this._lengthUs);
+        const elapsed = this._formatTime(this._positionUs);
+        const total = this._formatTime(this._lengthUs);
+        if (this._seekElapsedLabel.text !== elapsed)
+            this._seekElapsedLabel.text = elapsed;
+        if (this._seekTotalLabel.text !== total)
+            this._seekTotalLabel.text = total;
     }
 
     _formatTime(us) {
@@ -249,8 +285,7 @@ export class MediaView {
 
     _commitSeek() {
         this._positionUs = Math.round(this._seekLevel * this._lengthUs);
-        this._applySeekFill(false);
-        this._updateSeekLabels();
+        this._updateSeekUI(false);
         const proxy = this._player?._playerProxy;
         if (!proxy || !this._trackId || this._lengthUs <= 0)
             return;
@@ -272,8 +307,7 @@ export class MediaView {
                     if (this._destroyed || this._seekSlider.dragging)
                         return;
                     this._positionUs = value.get_int64();
-                    this._applySeekFill(animate);
-                    this._updateSeekLabels();
+                    this._updateSeekUI(animate);
                 } catch {
                     // The player may vanish between the call and the reply
                 }
@@ -457,6 +491,14 @@ export class MediaView {
         if (this._seekTimerId) {
             GLib.source_remove(this._seekTimerId);
             this._seekTimerId = 0;
+        }
+        if (this._seekFillIdleId) {
+            GLib.source_remove(this._seekFillIdleId);
+            this._seekFillIdleId = 0;
+        }
+        if (this._seekUILaterId) {
+            Meta.later_remove(this._seekUILaterId);
+            this._seekUILaterId = 0;
         }
         this._seekProxy?.disconnectObject(this);
         this._seekProxy = null;
