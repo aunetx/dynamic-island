@@ -187,7 +187,7 @@ export class MediaView {
             return;
         this._switchActive = active;
         const fades = [
-            [this._sourceLabel, active ? 60 : 255],
+            [this._sourceLabel, active ? 0 : 255],
             [this._switchLabel, active ? 255 : 0],
         ];
         for (const [actor, opacity] of fades) {
@@ -204,7 +204,7 @@ export class MediaView {
         this._iconShowsIncoming = wantIncoming;
         this._sourceIcon.remove_all_transitions();
         this._sourceIcon.ease({
-            opacity: 40,
+            opacity: 0,
             duration: 90,
             mode: Clutter.AnimationMode.EASE_IN_QUAD,
             onComplete: () => {
