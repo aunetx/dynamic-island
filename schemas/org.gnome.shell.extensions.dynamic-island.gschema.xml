@@ -9,36 +9,29 @@
       <default>true</default>
       <summary>Show the volume slider when hovering the always-visible idle island</summary>
     </key>
-    <key name="position" type="s">
-      <choices>
-        <choice value="top-center"/><choice value="top-left"/><choice value="top-right"/>
-        <choice value="bottom-center"/><choice value="bottom-left"/><choice value="bottom-right"/>
-        <choice value="panel-left"/><choice value="panel-center-left"/>
-        <choice value="panel-center-right"/><choice value="panel-right"/>
-        <choice value="panel-notch"/>
-      </choices>
-      <default>'top-center'</default>
-      <summary>Island position on screen</summary>
+    <key name="rest-height" type="i">
+      <range min="0" max="64"/>
+      <default>24</default>
+      <summary>Height of the resting pill (px), 0 follows the top bar height</summary>
     </key>
-    <key name="margin" type="i">
-      <range min="0" max="300"/>
-      <default>6</default>
-      <summary>Distance from the screen edge (px)</summary>
-    </key>
-    <key name="width" type="i">
-      <range min="-10" max="800"/>
+    <key name="rest-width" type="i">
+      <range min="0" max="800"/>
       <default>0</default>
-      <summary>Minimum island width (px), 0 sizes it to the content, below 0 tightens the resting island</summary>
+      <summary>Minimum width of the resting pill (px), 0 sizes it to the content</summary>
+    </key>
+    <key name="rest-notch" type="b">
+      <default>false</default>
+      <summary>Make the resting pill flush with the top edge of the screen, like the notch</summary>
     </key>
     <key name="art-size" type="i">
       <range min="16" max="40"/>
       <default>26</default>
-      <summary>Cover art size in the resting island (px)</summary>
+      <summary>Cover size in the resting pill (px)</summary>
     </key>
     <key name="art-size-expanded" type="i">
       <range min="32" max="120"/>
       <default>56</default>
-      <summary>Cover art size in the expanded island (px)</summary>
+      <summary>Cover size in the hover details view (px)</summary>
     </key>
     <key name="art-shape" type="s">
       <choices>

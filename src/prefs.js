@@ -4,7 +4,7 @@ import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/
 
 import { buildCoverGroup, buildVisualizerGroup } from './prefs/appearanceGroups.js';
 import { buildGeneralGroup } from './prefs/generalGroups.js';
-import { buildPositionGroup, buildResetGroup } from './prefs/layoutGroups.js';
+import { buildResetGroup, buildSizeGroup } from './prefs/layoutGroups.js';
 
 export default class DynamicIslandPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -54,7 +54,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
     _buildPage(window, settings, pageSignalIds, scheduleRebuild) {
         const page = new Adw.PreferencesPage();
         page.add(buildGeneralGroup(settings));
-        page.add(buildPositionGroup(settings));
+        page.add(buildSizeGroup(settings));
         page.add(buildCoverGroup(settings));
         page.add(buildVisualizerGroup(settings, pageSignalIds));
         page.add(buildResetGroup(window, settings, scheduleRebuild));

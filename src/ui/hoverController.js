@@ -21,14 +21,12 @@ export class HoverController {
         const [aw, ah] = this._island.get_transformed_size();
         if (aw > 0 && ah > 0 && x >= ax && x <= ax + aw && y >= ay && y <= ay + ah)
             return true;
-        if (this._callbacks.isNotch()) {
-            const dateMenu = Main.panel.statusArea.dateMenu;
-            if (dateMenu?.mapped && !dateMenu.menu.isOpen) {
-                const [dx, dy] = dateMenu.get_transformed_position();
-                const [dw, dh] = dateMenu.get_transformed_size();
-                if (dw > 0 && dh > 0 && x >= dx && x <= dx + dw && y >= dy && y <= dy + dh)
-                    return true;
-            }
+        const dateMenu = Main.panel.statusArea.dateMenu;
+        if (dateMenu?.mapped && !dateMenu.menu.isOpen) {
+            const [dx, dy] = dateMenu.get_transformed_position();
+            const [dw, dh] = dateMenu.get_transformed_size();
+            if (dw > 0 && dh > 0 && x >= dx && x <= dx + dw && y >= dy && y <= dy + dh)
+                return true;
         }
         return false;
     }
@@ -52,10 +50,7 @@ export class HoverController {
             return;
         const dateMenu = Main.panel.statusArea.dateMenu;
         // Open calendar collapses the island so it doesn't sit under the menu
-        const useNotchHover = this._callbacks.isNotch();
-        const hover = useNotchHover
-            ? (this._island.hover || dateMenu.hover) && !dateMenu.menu.isOpen
-            : this._island.hover;
+        const hover = (this._island.hover || dateMenu.hover) && !dateMenu.menu.isOpen;
         // In click mode hovering only closes the details (when the pointer leaves)
         if (hover && this._settings.get_string('expand-on') === 'click')
             return;
@@ -89,7 +84,7 @@ export class HoverController {
                     this._outsideSince = 0;
                     return GLib.SOURCE_CONTINUE;
                 }
-                if (this._callbacks.isNotch() && Main.panel.statusArea.dateMenu?.menu.isOpen) {
+                if (Main.panel.statusArea.dateMenu?.menu.isOpen) {
                     this._outsidePollId = 0;
                     this._callbacks.onSetExpanded(false);
                     return GLib.SOURCE_REMOVE;

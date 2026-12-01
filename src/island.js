@@ -31,9 +31,8 @@ export const Island = GObject.registerClass(
             this._shown = false;
             this._timeline = null;
             this._layouts = buildLayouts(settings);
-            this._layout = this._layouts.compact;
+            this._layout = this._layouts.rest;
             this._geometry = this._layout;
-            this._restWidth = 0;
             // Offset between the pill's centre and the notch gap (see _stateShift), carried through morphs
             this._anchorShift = 0;
             this._inMorph = false;
@@ -53,7 +52,6 @@ export const Island = GObject.registerClass(
                 getAnchorShift: () => this._anchorShift,
                 isExpandedLayout: () => !!this._layout.expanded,
                 isShown: () => this._shown,
-                getRestWidth: () => this._restWidth,
                 onHover: () => this._hover.onHover(),
                 onBeforeReplace: () => {
                     this._timeline?.stop();
@@ -80,7 +78,6 @@ export const Island = GObject.registerClass(
             });
 
             this._hover = new HoverController(this, settings, {
-                isNotch: () => this._positioner.isNotch,
                 isExpanded: () => this._expanded,
                 isBusy: () => this._volume.isDragging,
                 canExpand: () => this._canExpand(),
@@ -106,8 +103,7 @@ export const Island = GObject.registerClass(
             this.connect('notify::width', () => this._positioner.scheduleReposition());
             this.connect('notify::height', () => this._positioner.scheduleReposition());
             this.connect('destroy', () => this._onDestroy());
-            global.display.connectObject('in-fullscreen-changed', () => this._refresh(), this);
-            // Only matters when REST_HEIGHT is 0 (follow the panel): rebuild layouts when its height changes
+            // Only matters when the rest height is 0 (follow the top bar): rebuild layouts when its height changes
             Main.panel.connectObject('notify::height', () => {
                 if (Main.panel.height === this._panelHeight)
                     return;
@@ -117,12 +113,13 @@ export const Island = GObject.registerClass(
             settings.connectObject(
                 'changed::always-visible', () => this._refresh(),
                 'changed::idle-expand-volume', () => this._refresh(),
-                'changed::position', () => this._positioner.place(),
                 'changed::eq-style', () => {
                     this._visualizer.syncStyle();
                     this._refresh();
                 },
-                'changed::width', () => this._updateLayouts(),
+                'changed::rest-height', () => this._updateLayouts(),
+                'changed::rest-width', () => this._updateLayouts(),
+                'changed::rest-notch', () => this._updateLayouts(),
                 'changed::art-size', () => this._updateLayouts(),
                 'changed::art-size-expanded', () => this._updateLayouts(),
                 'changed::art-shape', () => this._updateLayouts(),
@@ -264,7 +261,7 @@ export const Island = GObject.registerClass(
         }
 
         _compact() {
-            const base = this._positioner.slot ? this._layouts.panelCompact : this._layouts.compact;
+            const base = this._layouts.rest;
             if (this._isIdle()) {
                 const pad = base.padding;
                 const side = Math.max(6, pad[1]);
@@ -287,12 +284,9 @@ export const Island = GObject.registerClass(
 
         _expandedGeometry() {
             const expanded = this._layouts.expanded;
-            // In notch mode the expanded island hangs below the panel
-            if (!this._positioner.isNotch)
-                return expanded;
+            // The expanded island hangs below the top edge like the macOS notch: square top, round bottom
             const padding = [...expanded.padding];
             padding[0] += Main.panel.height;
-            // Hangs from the top edge like the macOS notch: square top, round bottom
             return { ...expanded, padding, topRadius: 0 };
         }
 
@@ -323,6 +317,7 @@ export const Island = GObject.registerClass(
                 const expandedIdle = !hasMusic && alwaysVisible && idleVolume && this._expanded;
                 const expanded = expandedMusic || expandedIdle;
                 const notch = this._positioner.isNotch && !expanded;
+                // When only the volume slider shows, an empty top row would push it down with its spacing
 
                 this._media.artActor.visible = hasMusic && (expandedMusic || this._settings.get_boolean('art-compact'));
                 this._media.textActor.visible = hasMusic && !notch;
@@ -332,16 +327,12 @@ export const Island = GObject.registerClass(
                 this._media.controlsActor.visible = expandedMusic;
                 this._volume.actor.visible = expanded;
                 this._visualizer.actor.visible = hasMusic && !expandedMusic;
-                this._topRow.visible = true;
+                this._topRow.visible = !expandedIdle;
             });
 
             if (this._volume.actor.visible)
                 this._volume.scheduleFillSync();
-            // Floating island steps aside for fullscreen video (in the top bar it hides with the panel).
-            // Not trackFullscreen: it would force a hidden island visible.
-            const fullscreen = this._positioner.isFloating && Main.layoutManager.primaryMonitor?.inFullscreen;
-            this._setShown(!fullscreen && (hasMusic || alwaysVisible));
-            this._positioner.fitSlot();
+            this._setShown(hasMusic || alwaysVisible);
         }
 
         _setShown(shown) {
@@ -447,8 +438,6 @@ export const Island = GObject.registerClass(
             if (!this.get_stage())
                 return;
             const [, toWidth] = this.get_preferred_width(-1);
-            if (!to.expanded)
-                this._restWidth = toWidth;
             if (!this._shown || !fromWidth || !this.mapped)
                 return;
 
@@ -492,8 +481,8 @@ export const Island = GObject.registerClass(
             const px = v => `${Math.max(0, Math.round(v))}px`;
             const top = px(geometry.topRadius ?? geometry.radius);
             const bottom = px(geometry.radius);
-            // Width 0 = size to content, below 0 is handled by the layouts
-            const minWidth = this._media.hasMusic ? this._settings.get_int('width') : 0;
+            // Width 0 = size to content
+            const minWidth = this._settings.get_int('rest-width');
             this._topRow.style = `spacing: ${px(geometry.spacing)};`;
             this.style = `border-radius: ${top} ${top} ${bottom} ${bottom}; padding: ${geometry.padding.map(px).join(' ')};` +
                 ` spacing: ${this._volume.actor.visible ? '10px' : '0px'};` + (minWidth > 0 ? ` min-width: ${minWidth}px;` : '');

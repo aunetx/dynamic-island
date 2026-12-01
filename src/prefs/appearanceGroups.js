@@ -14,8 +14,8 @@ export function buildCoverGroup(settings) {
     const cover = new Adw.PreferencesGroup({ title: _('Cover art') });
 
     const artSize = new Adw.SpinRow({
-        title: _('Size'),
-        subtitle: _('Resting island, in pixels. Above 32 the island gets taller than the top bar'),
+        title: _('Rest cover size'),
+        subtitle: _('Cover size in the resting pill, in pixels'),
         use_markup: false,
         adjustment: new Gtk.Adjustment({ lower: 16, upper: 40, step_increment: 1, page_increment: 4 }),
     });
@@ -23,8 +23,8 @@ export function buildCoverGroup(settings) {
     cover.add(artSize);
 
     const artSizeExpanded = new Adw.SpinRow({
-        title: _('Expanded size'),
-        subtitle: _('Details view, in pixels'),
+        title: _('Hover cover size'),
+        subtitle: _('Cover size in the details view, in pixels'),
         use_markup: false,
         adjustment: new Gtk.Adjustment({ lower: 32, upper: 120, step_increment: 2, page_increment: 8 }),
     });
