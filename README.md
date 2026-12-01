@@ -1,6 +1,6 @@
 # Dynamic Island
 
-An iOS-style dynamic island for GNOME Shell, built around the clock. It shows what's playing (Spotify, browsers, any MPRIS player) and takes over the system volume and brightness OSDs. Hover or click to expand it into a full media player.
+An iOS-style dynamic island for GNOME Shell, built around the clock. It shows what's playing (Spotify, browsers, any MPRIS player); hover or click to expand it into a full media player.
 
 ![Compact music island with cover art, track title, and visualizer](docs/screenshots/compact-island.png)
 ![Dynamic Island attached beneath the GNOME top bar](docs/screenshots/desktop-overview.png)
@@ -9,11 +9,9 @@ Supports GNOME Shell 46–50.
 
 ## Features
 
-- **Media** — album art, track info, play/pause/next controls and a music visualizer from any MPRIS player
-- **System feedback** — charger, screen recording, Bluetooth devices, and download/copy progress shown as toasts and indicators
-- **OSD takeover** — keyboard volume and brightness changes appear inside the island instead of the system pop-up
-- **Idle modes** — keep a compact pill on screen with a clock, a minimal icon (or a custom SVG/PNG icon), or nothing at all; expandable into a clock and date, battery, Bluetooth and volume panel
-- **Positioning** — place it along the screen edges or inside the top bar, drag it aside temporarily, or pin a permanent custom position
+- **Media** — album art, track info, play/pause/next controls, a volume slider and a music visualizer from any MPRIS player
+- **Always visible** — optionally keep an empty black pill on screen when nothing is playing
+- **Positioning** — always in the top bar, around the clock like the iPhone notch, with configurable rest height/width and an optional flush, notch-like rest
 - **Preferences** — everything is configurable live, with a reset-to-defaults button
 
 ## Install

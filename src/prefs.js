@@ -2,9 +2,9 @@ import Adw from 'gi://Adw';
 import GLib from 'gi://GLib';
 import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { buildCoverGroup, buildFeaturesGroup, buildVisualizerGroup } from './prefs/appearanceGroups.js';
-import { buildGeneralGroup, buildIdlePanelGroup } from './prefs/generalGroups.js';
-import { buildPositionGroup, buildResetGroup } from './prefs/layoutGroups.js';
+import { buildCoverGroup, buildVisualizerGroup } from './prefs/appearanceGroups.js';
+import { buildGeneralGroup } from './prefs/generalGroups.js';
+import { buildResetGroup, buildSizeGroup } from './prefs/layoutGroups.js';
 
 export default class DynamicIslandPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -47,20 +47,16 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
                 rebuildIdleId = 0;
             }
             clearPageSignals();
-            if (settings.get_boolean('positioning-active'))
-                settings.set_boolean('positioning-active', false);
             return false;
         });
     }
 
     _buildPage(window, settings, pageSignalIds, scheduleRebuild) {
         const page = new Adw.PreferencesPage();
-        page.add(buildGeneralGroup(window, settings, pageSignalIds));
-        page.add(buildIdlePanelGroup(settings));
-        page.add(buildPositionGroup(settings, pageSignalIds));
+        page.add(buildGeneralGroup(settings));
+        page.add(buildSizeGroup(settings));
         page.add(buildCoverGroup(settings));
         page.add(buildVisualizerGroup(settings, pageSignalIds));
-        page.add(buildFeaturesGroup(settings));
         page.add(buildResetGroup(window, settings, scheduleRebuild));
         return page;
     }

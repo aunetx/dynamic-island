@@ -5,54 +5,41 @@ import { gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensio
 
 import { createComboRow } from './widgets.js';
 
-const POSITION_KEYS = [
-    'top-center', 'top-left', 'top-right',
-    'bottom-center', 'bottom-left', 'bottom-right',
-    'panel-left', 'panel-center-left',
-    'panel-center-right', 'panel-right',
-    'panel-notch',
-];
+const EXPAND_ON_KEYS = ['hover', 'click'];
 
-const EXPAND_ON_KEYS = ['hover', 'click', 'both'];
+export function buildSizeGroup(settings) {
+    const group = new Adw.PreferencesGroup({ title: _('Size') });
 
-export function buildPositionGroup(settings, pageSignalIds) {
-    const group = new Adw.PreferencesGroup({ title: _('Position') });
-
-    const positions = POSITION_KEYS.map(key => [key, {
-        'top-center': _('Top center'),
-        'top-left': _('Top left'),
-        'top-right': _('Top right'),
-        'bottom-center': _('Bottom center'),
-        'bottom-left': _('Bottom left'),
-        'bottom-right': _('Bottom right'),
-        'panel-left': _('Top bar, left (after Activities)'),
-        'panel-center-left': _('Top bar, left of clock'),
-        'panel-center-right': _('Top bar, right of clock'),
-        'panel-right': _('Top bar, right (before system menu)'),
-        'panel-notch': _('Top bar, around the clock (like the iPhone notch)'),
-    }[key]]);
-    const position = createComboRow({
-        title: _('Location'),
-        choices: positions,
-        selectedKey: settings.get_string('position'),
-        onChange: code => settings.set_string('position', code),
-    });
-
-    const margin = new Adw.SpinRow({
-        title: _('Distance from edge'),
-        subtitle: _('Pixels, not used in the top bar'),
+    const restHeight = new Adw.SpinRow({
+        title: _('Rest height'),
+        subtitle: _('Height of the resting pill in pixels, 0 follows the top bar height'),
         use_markup: false,
-        adjustment: new Gtk.Adjustment({ lower: 0, upper: 300, step_increment: 1, page_increment: 10 }),
+        adjustment: new Gtk.Adjustment({ lower: 0, upper: 64, step_increment: 1, page_increment: 8 }),
     });
-    settings.bind('margin', margin, 'value', Gio.SettingsBindFlags.DEFAULT);
+    settings.bind('rest-height', restHeight, 'value', Gio.SettingsBindFlags.DEFAULT);
 
-    const width = new Adw.SpinRow({
-        title: _('Width'),
-        subtitle: _('Minimum width in pixels, 0 fits the content, below 0 makes the resting island tighter'),
+    const restWidth = new Adw.SpinRow({
+        title: _('Rest width'),
+        subtitle: _('Minimum width of the resting pill in pixels, 0 fits the content'),
         use_markup: false,
-        adjustment: new Gtk.Adjustment({ lower: -10, upper: 800, step_increment: 1, page_increment: 10 }),
+        adjustment: new Gtk.Adjustment({ lower: 0, upper: 800, step_increment: 1, page_increment: 50 }),
     });
-    settings.bind('width', width, 'value', Gio.SettingsBindFlags.DEFAULT);
+    settings.bind('rest-width', restWidth, 'value', Gio.SettingsBindFlags.DEFAULT);
+
+    const restNotch = new Adw.SwitchRow({
+        title: _('Notch-like rest'),
+        subtitle: _('Hang the resting pill flush from the top edge of the screen'),
+        use_markup: false,
+    });
+    settings.bind('rest-notch', restNotch, 'active', Gio.SettingsBindFlags.DEFAULT);
+
+    const clockMargin = new Adw.SpinRow({
+        title: _('Clock margin'),
+        subtitle: _('Extra pixels between the clock and the resting pill on each side, negative tightens it'),
+        use_markup: false,
+        adjustment: new Gtk.Adjustment({ lower: -32, upper: 64, step_increment: 1, page_increment: 8 }),
+    });
+    settings.bind('clock-margin', clockMargin, 'value', Gio.SettingsBindFlags.DEFAULT);
 
     const textWidth = new Adw.SpinRow({
         title: _('Max text width'),
@@ -75,66 +62,12 @@ export function buildPositionGroup(settings, pageSignalIds) {
         onChange: code => settings.set_string('expand-on', code),
     });
 
-    group.add(position);
-    group.add(margin);
-    group.add(width);
+    group.add(restHeight);
+    group.add(restWidth);
+    group.add(restNotch);
+    group.add(clockMargin);
     group.add(textWidth);
     group.add(expandOn);
-
-    const dodgeDuration = new Adw.SpinRow({
-        title: _('Dodge return delay (seconds)'),
-        subtitle: _('Drag the island aside anytime; it silently slides back after this delay (click once to return immediately)'),
-        use_markup: false,
-        adjustment: new Gtk.Adjustment({ lower: 1, upper: 60, step_increment: 1, page_increment: 5 }),
-    });
-    settings.bind('dodge-duration', dodgeDuration, 'value', Gio.SettingsBindFlags.DEFAULT);
-    group.add(dodgeDuration);
-
-    const customPosRow = new Adw.ActionRow({
-        title: _('Custom permanent position'),
-        use_markup: false,
-    });
-    const setPosBtn = new Gtk.Button({
-        valign: Gtk.Align.CENTER,
-    });
-    setPosBtn.connect('clicked', () => {
-        settings.set_boolean('positioning-active', !settings.get_boolean('positioning-active'));
-    });
-    const resetPosBtn = new Gtk.Button({
-        label: _('Reset Position'),
-        valign: Gtk.Align.CENTER,
-    });
-    resetPosBtn.connect('clicked', () => {
-        settings.set_boolean('positioning-active', false);
-        settings.reset('pin-active');
-        settings.reset('pin-offset-x');
-        settings.reset('pin-offset-y');
-    });
-    customPosRow.add_suffix(setPosBtn);
-    customPosRow.add_suffix(resetPosBtn);
-    group.add(customPosRow);
-
-    const syncPositioningRow = () => {
-        const picking = settings.get_boolean('positioning-active');
-        const pinned = settings.get_boolean('pin-active');
-        customPosRow.subtitle = _(picking ? 'Drag the highlighted island on screen to your desired spot and release'
-            : pinned ? 'Custom position saved (temporary dodge returns here)'
-                : 'Using default position');
-        setPosBtn.label = _(picking ? 'Cancel' : 'Set Position on Screen');
-        if (picking) {
-            setPosBtn.remove_css_class('suggested-action');
-            setPosBtn.add_css_class('destructive-action');
-        } else {
-            setPosBtn.remove_css_class('destructive-action');
-            setPosBtn.add_css_class('suggested-action');
-        }
-        resetPosBtn.sensitive = pinned;
-    };
-    syncPositioningRow();
-    pageSignalIds.push(
-        settings.connect('changed::positioning-active', syncPositioningRow),
-        settings.connect('changed::pin-active', syncPositioningRow)
-    );
 
     return group;
 }
