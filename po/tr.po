@@ -1,0 +1,356 @@
+# Turkish translations for dynamic-island@aunetx.
+# Copyright (C) 2024 the dynamic-island authors
+# This file is distributed under the same license as the dynamic-island@aunetx package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: dynamic-island@aunetx\n"
+"Report-Msgid-Bugs-To: https://github.com/aunetx/dynamic-island/issues\n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: Turkish <https://github.com/aunetx/dynamic-island>\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Fully charged · %d%%"
+msgstr "Tam şarj oldu · %%%d"
+
+msgid "Charging · %d%%"
+msgstr "Şarj · %%%d"
+
+msgid "On battery · %d%%"
+msgstr "Pilde · %%%d"
+
+msgid "%s connected · %d%%"
+msgstr "%s bağlandı · %%%d"
+
+msgid "%s connected"
+msgstr "%s bağlandı"
+
+msgid "%s disconnected"
+msgstr "%s bağlantısı kesildi"
+
+msgid "Cover art"
+msgstr "Albüm kapağı"
+
+msgid "Size"
+msgstr "Boyut"
+
+msgid "Resting island, in pixels. Above 32 the island gets taller than the top bar"
+msgstr "Bekleme halindeki ada için piksel cinsinden. 32'nin üzerinde ada üst çubuktan uzun olur"
+
+msgid "Expanded size"
+msgstr "Genişletilmiş boyut"
+
+msgid "Details view, in pixels"
+msgstr "Ayrıntı görünümü için piksel cinsinden"
+
+msgid "Shape"
+msgstr "Şekil"
+
+msgid "Auto (round, rounded when expanded)"
+msgstr "Otomatik (beklerken yuvarlak, genişleyince yuvarlatılmış)"
+
+msgid "Circle"
+msgstr "Daire"
+
+msgid "Rounded square"
+msgstr "Yuvarlatılmış kare"
+
+msgid "Square"
+msgstr "Kare"
+
+msgid "Frame"
+msgstr "Çerçeve"
+
+msgid "None"
+msgstr "Yok"
+
+msgid "Subtle"
+msgstr "İnce"
+
+msgid "White"
+msgstr "Beyaz"
+
+msgid "Visualizer color"
+msgstr "Görselleştirici rengi"
+
+msgid "Show when resting"
+msgstr "Bekleme halinde göster"
+
+msgid "Turn off for a narrower island"
+msgstr "Daha dar bir ada için kapatın"
+
+msgid "Spin like a vinyl"
+msgstr "Plak gibi döndür"
+
+msgid "Turns while playing, looks best with the circle shape"
+msgstr "Çalarken döner, en iyi daire şekliyle görünür"
+
+msgid "Music visualizer"
+msgstr "Müzik görselleştirici"
+
+msgid "Bars"
+msgstr "Çubuklar"
+
+msgid "Spectrum"
+msgstr "Spektrum"
+
+msgid "Segments"
+msgstr "Bölümler"
+
+msgid "Solid"
+msgstr "Dolgulu"
+
+msgid "Wave"
+msgstr "Dalga"
+
+msgid "Ribbon"
+msgstr "Şerit"
+
+msgid "Back to orange"
+msgstr "Turuncuya sıfırla"
+
+msgid "Color"
+msgstr "Renk"
+
+msgid "Show in island"
+msgstr "Adada göster"
+
+msgid "Take over system OSD (Volume & brightness)"
+msgstr "Sistem OSD'sini devral (Ses ve parlaklık)"
+
+msgid "Charger"
+msgstr "Şarj durumu"
+
+msgid "Screen recording"
+msgstr "Ekran kaydı"
+
+msgid "Bluetooth devices"
+msgstr "Bluetooth aygıtları"
+
+msgid "Download and copy progress"
+msgstr "İndirme ve kopyalama ilerlemesi"
+
+msgid "Show keyboard volume and brightness changes inside the island instead of Ubuntu's default pop-up; turn off to use the standard system OSD"
+msgstr "Klavyeden ses veya parlaklık değiştirildiğinde Ubuntu'nun standart kutusu yerine adada gösterir; kapatırsanız sistemin kendi OSD'si kullanılır"
+
+msgid "General"
+msgstr "Genel"
+
+msgid "Always visible"
+msgstr "Her zaman görünür"
+
+msgid "Keep the island on screen as a compact pill even when idle"
+msgstr "Boşta kaldığında da adayı ekranda kompakt bir hap olarak tutar"
+
+msgid "Empty black pill"
+msgstr "Sadece siyah hap"
+
+msgid "Clock (HH:MM)"
+msgstr "Saat (SS:DD)"
+
+msgid "Minimal icon"
+msgstr "Minimal ikon"
+
+msgid "Idle content"
+msgstr "Boşta görünüm"
+
+msgid "What to display inside the island when nothing is active"
+msgstr "Hiçbir şey aktif değilken adanın içinde ne gösterileceği"
+
+msgid "Custom idle icon"
+msgstr "Özel boşta ikonu"
+
+msgid "Use default icon"
+msgstr "Varsayılan ikona dön"
+
+msgid "Choose…"
+msgstr "Seç…"
+
+msgid "Images (SVG, PNG)"
+msgstr "Görseller (SVG, PNG)"
+
+msgid "Choose custom idle icon"
+msgstr "Özel boşta ikonu seç"
+
+msgid "Default icon (supports SVG and PNG)"
+msgstr "Varsayılan ikon (SVG ve PNG destekler)"
+
+msgid "Expanded idle panel"
+msgstr "Boşta geniş panel"
+
+msgid "Choose what appears when you hover or click the idle island"
+msgstr "Boşta duran adaya tıklayınca veya üzerine gelince gösterilecek öğeleri seçin"
+
+msgid "Clock and date"
+msgstr "Saat ve tarih"
+
+msgid "Minimal / custom icon"
+msgstr "Minimal / özel ikon"
+
+msgid "Battery status"
+msgstr "Pil durumu"
+
+msgid "Automatically hidden on desktops without a battery"
+msgstr "Pili olmayan masaüstü bilgisayarlarda otomatik gizlenir"
+
+msgid "Bluetooth summary"
+msgstr "Bluetooth özeti"
+
+msgid "Quick volume slider"
+msgstr "Hızlı ses kaydırıcısı"
+
+msgid "Position"
+msgstr "Konum"
+
+msgid "Top center"
+msgstr "Üst orta"
+
+msgid "Top left"
+msgstr "Üst sol"
+
+msgid "Top right"
+msgstr "Üst sağ"
+
+msgid "Bottom center"
+msgstr "Alt orta"
+
+msgid "Bottom left"
+msgstr "Alt sol"
+
+msgid "Bottom right"
+msgstr "Alt sağ"
+
+msgid "Top bar, left (after Activities)"
+msgstr "Üst çubuk, sol (Etkinlikler'den sonra)"
+
+msgid "Top bar, left of clock"
+msgstr "Üst çubuk, saatin solu"
+
+msgid "Top bar, right of clock"
+msgstr "Üst çubuk, saatin sağı"
+
+msgid "Top bar, right (before system menu)"
+msgstr "Üst çubuk, sağ (sistem menüsünden önce)"
+
+msgid "Top bar, around the clock (like the iPhone notch)"
+msgstr "Üst çubuk, saatin etrafı (iPhone çentiği gibi)"
+
+msgid "Location"
+msgstr "Yerleşim"
+
+msgid "Distance from edge"
+msgstr "Kenardan uzaklık"
+
+msgid "Pixels, not used in the top bar"
+msgstr "Piksel cinsinden, üst çubukta kullanılmaz"
+
+msgid "Width"
+msgstr "Genişlik"
+
+msgid "Minimum width in pixels, 0 fits the content, below 0 makes the resting island tighter"
+msgstr "Piksel cinsinden minimum genişlik; 0 içeriğe uyarlar, 0'ın altı bekleme halindeki adayı daraltır"
+
+msgid "Max text width"
+msgstr "Maksimum metin genişliği"
+
+msgid "Longer titles are cut with an ellipsis, lower makes the island narrower"
+msgstr "Daha uzun başlıklar üç nokta ile kısaltılır, düşük değer adayı daraltır"
+
+msgid "Hover"
+msgstr "Üzerine gelince"
+
+msgid "Click"
+msgstr "Tıklayınca"
+
+msgid "Hover or click"
+msgstr "Üzerine gelince veya tıklayınca"
+
+msgid "Open details on"
+msgstr "Ayrıntıları açma yöntemi"
+
+msgid "With click, a second click opens the player"
+msgstr "Tıklama modunda ikinci tıklama oynatıcıyı açar"
+
+msgid "Dodge return delay (seconds)"
+msgstr "Kenara çekme geri dönüş süresi (sn)"
+
+msgid "Drag the island aside anytime; it silently slides back after this delay (click once to return immediately)"
+msgstr "Adayı dilediğiniz an kenara çekebilirsiniz; süre dolunca sessizce yerine döner (tek tıklama anında geri getirir)"
+
+msgid "Custom permanent position"
+msgstr "Kalıcı özel konum"
+
+msgid "Reset Position"
+msgstr "Konumu Sıfırla"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Set Position on Screen"
+msgstr "Konumu Ekranda Seç"
+
+msgid "Reset to defaults"
+msgstr "Varsayılan ayarlara sıfırla"
+
+msgid "Restore all settings to their original default values"
+msgstr "Tüm ayarları başlangıçtaki varsayılan değerlerine döndürür"
+
+msgid "Reset"
+msgstr "Sıfırla"
+
+msgid "Reset all settings?"
+msgstr "Tüm ayarlar sıfırlansın mı?"
+
+msgid "All Dynamic Island preferences will be restored to their default values."
+msgstr "Tüm Dynamic Island tercihleri varsayılan değerlerine döndürülecektir."
+
+msgid "%d%%"
+msgstr "%%%d"
+
+msgid "Stop screen recording"
+msgstr "Ekran kaydını durdur"
+
+msgid "Drag to place"
+msgstr "Konumlandırmak için sürükleyin"
+
+msgid "%s · %d%%"
+msgstr "%s · %%%d"
+
+msgid "%s +%d"
+msgstr "%s +%d"
+
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+msgid "Bluetooth off"
+msgstr "Bluetooth kapalı"
+
+msgid "%A, %d %B"
+msgstr ""
+
+msgid "Previous track"
+msgstr "Önceki parça"
+
+msgid "Pause"
+msgstr "Duraklat"
+
+msgid "Play"
+msgstr "Oynat"
+
+msgid "Next track"
+msgstr "Sonraki parça"
+
+msgid "Unmute"
+msgstr "Sesi aç"
+
+msgid "Mute"
+msgstr "Sesi kapat"
+
+msgid "Volume"
+msgstr "Ses düzeyi"

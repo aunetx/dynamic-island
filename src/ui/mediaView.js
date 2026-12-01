@@ -4,8 +4,8 @@ import GLib from 'gi://GLib';
 import Graphene from 'gi://Graphene';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import { t } from '../i18n.js';
 import { ART_BORDER, ART_MAX_BYTES, loadIcon, toGicon } from './layout.js';
 
 export class MediaView {
@@ -70,9 +70,9 @@ export class MediaView {
     updateLabels() {
         if (this._destroyed)
             return;
-        this._prevButton.accessible_name = t('island.controls.previous');
-        this._playButton.accessible_name = t(this._playing ? 'island.controls.pause' : 'island.controls.play');
-        this._nextButton.accessible_name = t('island.controls.next');
+        this._prevButton.accessible_name = _('Previous track');
+        this._playButton.accessible_name = _(this._playing ? 'Pause' : 'Play');
+        this._nextButton.accessible_name = _('Next track');
     }
 
     // source is the app playing: {name, icon}
@@ -85,7 +85,7 @@ export class MediaView {
         this._playing = this._hasMusic && player.status === 'Playing';
         if (this._hasMusic) {
             this._playButton.child.gicon = loadIcon(player.status === 'Playing' ? 'pause' : 'play');
-            this._playButton.accessible_name = t(this._playing ? 'island.controls.pause' : 'island.controls.play');
+            this._playButton.accessible_name = _(this._playing ? 'Pause' : 'Play');
             this._sourceIcon.gicon = toGicon(source.icon);
             this._sourceLabel.text = source.name;
             this.sourceActor.visible = this._callbacks.isExpanded() && !!source.name;

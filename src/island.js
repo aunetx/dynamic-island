@@ -4,7 +4,6 @@ import Graphene from 'gi://Graphene';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import { onLanguageChanged } from './i18n.js';
 import { DragController } from './ui/dragController.js';
 import { HoverController } from './ui/hoverController.js';
 import { IdlePanel } from './ui/idlePanel.js';
@@ -131,10 +130,6 @@ export const Island = GObject.registerClass(
             this.add_child(this._volume.actor);
 
             this._updateControlLabels();
-            this._unsubscribeI18n = onLanguageChanged(() => {
-                this._updateControlLabels();
-                this._idle.updateLocale();
-            });
 
             this._positioner.place();
             this._applyGeometry(this._compact());
@@ -198,8 +193,6 @@ export const Island = GObject.registerClass(
             this._settings.disconnectObject(this);
             if (this._settings?.get_boolean('positioning-active'))
                 this._settings.set_boolean('positioning-active', false);
-            this._unsubscribeI18n?.();
-            this._unsubscribeI18n = null;
             global.display.disconnectObject(this);
             this._timeline?.stop();
             this._timeline = null;

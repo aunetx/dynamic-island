@@ -1,10 +1,10 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-
-import {t} from './i18n.js';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const GREEN = '#30d158';
 const SETTLE_MS = 1500;
+const PLUGGED = [1, 4, 5];
 
 // Charging state is not charger presence: charge limits and full batteries can
 // stop charging while AC remains connected. UPower.OnBattery tracks the source.
@@ -42,21 +42,9 @@ export class BatterySource {
                         console.warn(`dynamic-island: UPower unavailable: ${e.message}`);
                     return;
                 }
-<<<<<<< HEAD:src/battery.js
                 this._lastState = this._proxy.get_cached_property('State')?.unpack();
                 this._proxy.connectObject('g-properties-changed', () => this._onChanged(), this);
                 this._pushStatus();
-=======
-                if (this._destroyed)
-                    return;
-                ready(proxy);
-                const watchedProperty = iface === 'org.freedesktop.UPower' ? 'OnBattery' : 'State';
-                proxy.connectObject('g-properties-changed', (_proxy, changed, invalidated) => {
-                    const properties = changed.unpack();
-                    if (Object.hasOwn(properties, watchedProperty) || (invalidated ?? []).includes(watchedProperty))
-                        this._queueSync();
-                }, this);
->>>>>>> refs/remotes/origin/main:sources/battery.js
             });
     }
 
@@ -74,7 +62,6 @@ export class BatterySource {
         this._settings = null;
     }
 
-<<<<<<< HEAD:src/battery.js
     _pushStatus() {
         if (!this._proxy || !this._island)
             return;
@@ -107,51 +94,8 @@ export class BatterySource {
             return;
         const plugged = PLUGGED.includes(state);
         if (state === 4 && previous === 1)
-            this._island.toast(icon, t('battery.fullyCharged', {percent}), {color: GREEN});
+            this._island.toast(icon, _('Fully charged · %d%%').format(percent), {color: GREEN});
         else if (plugged !== PLUGGED.includes(previous))
-            this._island.toast(icon, t(plugged ? 'battery.charging' : 'battery.onBattery', {percent}), {color: plugged ? GREEN : null, level: percent / 100});
-=======
-    _queueSync() {
-        if (this._destroyed)
-            return;
-        if (this._syncId)
-            GLib.source_remove(this._syncId);
-        // Coalesce firmware/UPower bursts and notify only once the source settles.
-        this._syncId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
-            this._syncId = 0;
-            this._onChanged();
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    _onChanged() {
-        if (this._destroyed)
-            return;
-        const onBattery = this._powerProxy?.get_cached_property('OnBattery')?.unpack();
-        // Missing/invalidated properties are not evidence of a disconnection.
-        if (typeof onBattery !== 'boolean')
-            return;
-        const state = this._proxy?.get_cached_property('State')?.unpack() ?? null;
-        const rawPercent = this._proxy?.get_cached_property('Percentage')?.unpack();
-        const percent = Number.isFinite(rawPercent) ? Math.round(Math.max(0, Math.min(100, rawPercent))) : null;
-        const suffix = percent === null ? '' : ` · ${percent}%`;
-        const icon = this._proxy?.get_cached_property('IconName')?.unpack() || 'battery-symbolic';
-        const previousPower = this._lastOnBattery;
-        const previousState = this._lastState;
-        this._lastOnBattery = onBattery;
-        this._lastState = state;
-
-        // Establish the initial baseline silently, including after missing data.
-        if (previousPower === null || !this._settings.get_boolean('show-battery'))
-            return;
-        if (onBattery !== previousPower) {
-            this._island.toast(icon, `${onBattery ? 'On battery' : 'Charger connected'}${suffix}`, {
-                color: onBattery ? null : GREEN,
-                level: percent === null ? null : percent / 100,
-            });
-        } else if (!onBattery && state === 4 && previousState === 1) {
-            this._island.toast(icon, `Fully charged${suffix}`, {color: GREEN});
-        }
->>>>>>> refs/remotes/origin/main:sources/battery.js
+            this._island.toast(icon, _(plugged ? 'Charging · %d%%' : 'On battery · %d%%').format(percent), {color: plugged ? GREEN : null, level: percent / 100});
     }
 }

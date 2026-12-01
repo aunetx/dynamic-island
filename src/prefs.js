@@ -1,8 +1,7 @@
 import Adw from 'gi://Adw';
 import GLib from 'gi://GLib';
-import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { initI18n, destroyI18n } from './i18n.js';
 import { buildCoverGroup, buildFeaturesGroup, buildVisualizerGroup } from './prefs/appearanceGroups.js';
 import { buildGeneralGroup, buildIdlePanelGroup } from './prefs/generalGroups.js';
 import { buildPositionGroup, buildResetGroup } from './prefs/layoutGroups.js';
@@ -10,7 +9,6 @@ import { buildPositionGroup, buildResetGroup } from './prefs/layoutGroups.js';
 export default class DynamicIslandPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
-        initI18n(settings);
         window.set_default_size(680, 760);
 
         let currentPage = null;
@@ -43,19 +41,14 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
 
         render();
 
-        // Rebuild on idle so the Language ComboRow's dropdown finishes closing cleanly before removal
-        const langSignalId = settings.connect('changed::language', scheduleRebuild);
-
         window.connect('close-request', () => {
             if (rebuildIdleId) {
                 GLib.source_remove(rebuildIdleId);
                 rebuildIdleId = 0;
             }
-            settings.disconnect(langSignalId);
             clearPageSignals();
             if (settings.get_boolean('positioning-active'))
                 settings.set_boolean('positioning-active', false);
-            destroyI18n();
             return false;
         });
     }

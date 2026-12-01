@@ -3,8 +3,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import { t } from '../i18n.js';
 import { ART_MAX_BYTES, formatLocalizedDate, toGicon } from './layout.js';
 
 export class IdlePanel {
@@ -222,19 +222,12 @@ export class IdlePanel {
         update();
     }
 
-    updateLocale() {
-        if (this._destroyed)
-            return;
-        this.syncClock();
-        this._renderSystemStatus();
-    }
-
     _renderSystemStatus() {
         const bat = this._batteryStatus;
         if (bat) {
             this._idleBatIcon.gicon = toGicon(bat.icon);
             this._idleBatIcon.style = bat.charging ? 'color: #30d158;' : null;
-            this._idleBatLabel.text = t(bat.charging ? 'idle.battery.charging' : 'idle.battery.level', { percent: bat.percent });
+            this._idleBatLabel.text = _(bat.charging ? 'Charging · %d%%' : '%d%%').format(bat.percent);
         }
 
         const bt = this._bluetoothStatus;
@@ -248,17 +241,17 @@ export class IdlePanel {
             this._idleBtLabel.remove_style_class_name('di-idle-status-dim');
             if (connected.length === 1) {
                 this._idleBtLabel.text = first.battery !== null
-                    ? t('idle.bluetooth.deviceBattery', { name: first.alias, percent: first.battery })
+                    ? _('%s · %d%%').format(first.alias, first.battery)
                     : first.alias;
             } else {
-                this._idleBtLabel.text = t('idle.bluetooth.multiple', { name: first.alias, count: connected.length - 1 });
+                this._idleBtLabel.text = _('%s +%d').format(first.alias, connected.length - 1);
             }
         } else {
             const powered = !!bt?.powered;
             this._idleBtIcon.gicon = toGicon(powered ? 'bluetooth-active-symbolic' : 'bluetooth-disabled-symbolic');
             this._idleBtIcon.style = 'color: rgba(255,255,255,0.45);';
             this._idleBtLabel.add_style_class_name('di-idle-status-dim');
-            this._idleBtLabel.text = t(powered ? 'idle.bluetooth.notConnected' : 'idle.bluetooth.off');
+            this._idleBtLabel.text = _(powered ? 'Not connected' : 'Bluetooth off');
         }
     }
 
