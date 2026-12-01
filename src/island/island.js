@@ -105,8 +105,6 @@ export const Island = GObject.registerClass(
             this._volume.init();
 
             this.connect('notify::hover', () => this._hover.onHover());
-            this.connect('notify::width', () => this._positioner.scheduleReposition());
-            this.connect('notify::height', () => this._positioner.scheduleReposition());
             this.connect('destroy', () => this._onDestroy());
             // Only matters when the rest height is 0 (follow the top bar): rebuild layouts when its height changes
             Main.panel.connectObject('notify::height', () => {

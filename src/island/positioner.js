@@ -16,6 +16,13 @@ export class Positioner {
         // Gap the clock shows through
         this.notchActor = new St.Widget({ visible: false, x_expand: true });
         this.notchActor.connect('notify::x', () => this.scheduleReposition());
+        // The first show and content changes that keep the island's fixed size can leave the pill
+        // misaligned around the clock until the next morph, so re-align on map and reallocation
+        this._island.connect('notify::mapped', () => {
+            if (this._island.mapped)
+                this.scheduleReposition();
+        });
+        this._island.connect('notify::allocation', () => this.scheduleReposition());
     }
 
     get slot() {
@@ -39,7 +46,8 @@ export class Positioner {
 
         const clock = Main.panel.statusArea.dateMenu.container;
         const sync = () => this.scheduleReposition();
-        clock.connectObject('notify::width', sync, 'notify::x', sync, this);
+        // notify::allocation also covers clock moves that change neither x nor width
+        clock.connectObject('notify::allocation', sync, this);
         const dateMenu = Main.panel.statusArea.dateMenu;
         dateMenu.connectObject('notify::hover', () => this._callbacks.onHover(), this);
         dateMenu.menu.connectObject('open-state-changed', () => this._callbacks.onHover(), this);
