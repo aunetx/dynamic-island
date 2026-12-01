@@ -13,6 +13,7 @@ export class Positioner {
         this._destroyed = false;
         this._slot = null;
         this._repositionLaterId = 0;
+        this._lastLogSig = '';
 
         // Gap the clock shows through
         this.notchActor = new St.Widget({ visible: false, x_expand: true });
@@ -49,6 +50,10 @@ export class Positioner {
         const sync = () => this.scheduleReposition();
         // notify::allocation also covers clock moves that change neither x nor width
         clock.connectObject('notify::allocation', sync, this);
+        // A player can appear while the session is still starting up: reposition once the panel
+        // itself has been allocated, as its height may still have been 0 when the island showed
+        Main.panel.connectObject('notify::allocation', sync, this);
+        console.log(`dynamic-island: placed in panel (clock=${clock.width.toFixed(1)}px, panelH=${Main.panel.height})`);
         const dateMenu = Main.panel.statusArea.dateMenu;
         dateMenu.connectObject('notify::hover', () => this._callbacks.onHover(), this);
         dateMenu.menu.connectObject('open-state-changed', () => this._callbacks.onHover(), this);
@@ -110,7 +115,20 @@ export class Positioner {
         // from there too (its height exceeds the panel's), so the top stays stuck during morphs
         const flush = this._settings.get_boolean('rest-notch');
         const y = flush ? 0 : Math.max(0, Math.floor((Main.panel.height - h) / 2));
-        this._setPosition(Math.round(clock.x + clock.width / 2 - this._slot.x - anchor), y);
+        const x = Math.round(clock.x + clock.width / 2 - this._slot.x - anchor);
+        this._setPosition(x, y);
+
+        // Temporary diagnostics for the first-show misplacement: log whenever the placement or the
+        // state it was computed from changes, so a session log shows exactly what was stale
+        const sig = `${x},${y},${w},${h},${gapAligned}`;
+        if (sig === this._lastLogSig)
+            return;
+        this._lastLogSig = sig;
+        console.log(`dynamic-island: placed at (${x},${y}) size=${w}x${h} gapAligned=${gapAligned} morphing=${this._callbacks.isMorphing()} ` +
+            `clock=${clock.x.toFixed(1)}+${clock.width.toFixed(1)} slot.x=${this._slot.x.toFixed(1)} ` +
+            `notch=${this.notchActor.visible}@${this.notchActor.x.toFixed(1)}+${this.notchActor.width.toFixed(1)} ` +
+            `topRow.x=${this._topRow.x.toFixed(1)} shift=${this._callbacks.getAnchorShift().toFixed(1)} ` +
+            `panelH=${Main.panel.height}`);
     }
 
     // Detached before super.destroy() so Island can destroy its parent slot safely afterwards
@@ -126,6 +144,7 @@ export class Positioner {
             global.compositor.get_laters().remove(this._repositionLaterId);
             this._repositionLaterId = 0;
         }
+        Main.panel.disconnectObject(this);
         this._disconnectDateMenu();
         this._slot = null;
         this._island = null;

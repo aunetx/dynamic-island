@@ -108,6 +108,7 @@ export const Island = GObject.registerClass(
             // while unmapped) and keep the positioner in its morphing mode forever
             this.connect('notify::mapped', () => {
                 if (!this.mapped && this._timeline) {
+                    console.log('dynamic-island: stopped a morph timeline frozen by the island being unmapped');
                     this._timeline.stop();
                     this._timeline = null;
                 }
@@ -150,6 +151,9 @@ export const Island = GObject.registerClass(
                 this
             );
             this._holdPanel();
+
+            // Temporary marker, so a session log confirms this diagnostic build is the one running
+            console.log('dynamic-island: diagnostic build (reposition logging) started');
         }
 
         _onDestroy() {
@@ -363,6 +367,7 @@ export const Island = GObject.registerClass(
             if (shown === this._shown)
                 return;
             this._shown = shown;
+            console.log(`dynamic-island: shown=${shown} music=${this._media.hasMusic} expanded=${this._expanded} mapped=${this.mapped}`);
             this.remove_all_transitions();
             if (shown) {
                 // Compute target position before showing so the entrance animation starts in place without jumping
