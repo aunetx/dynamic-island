@@ -7,6 +7,7 @@ import St from 'gi://St';
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import { ART_BORDER, ART_MAX_BYTES, loadIcon, toGicon } from './layout.js';
+import { Slider } from './slider.js';
 
 export class MediaView {
     constructor(settings, callbacks) {
@@ -20,6 +21,16 @@ export class MediaView {
         this._artBackground = '';
         this._artCancellable = new Gio.Cancellable();
         this._lastArtRadius = 0;
+        this._canShuffle = false;
+        this._canLoop = false;
+        this._canSeek = false;
+        this._shuffle = false;
+        this._loopStatus = 'None';
+        this._trackId = null;
+        this._lengthUs = 0;
+        this._positionUs = 0;
+        this._seekTimerId = 0;
+        this._seekProxy = null;
 
         this.artActor = new St.Bin({ style_class: 'di-art', pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }) });
 
@@ -40,6 +51,8 @@ export class MediaView {
         this.textActor.add_child(this.artistActor);
 
         this.controlsActor = new St.BoxLayout({ visible: false, y_align: Clutter.ActorAlign.CENTER });
+        this._shuffleButton = this._button('shuffle', () => this._toggleShuffle());
+        this.controlsActor.add_child(this._shuffleButton);
         this._prevButton = this._button('previous', () => this._player?.previous());
         this.controlsActor.add_child(this._prevButton);
         this._playButton = this._button('pause', () => this._player?.playPause());
@@ -47,6 +60,41 @@ export class MediaView {
         this.controlsActor.add_child(this._playButton);
         this._nextButton = this._button('next', () => this._player?.next());
         this.controlsActor.add_child(this._nextButton);
+        this._loopButton = this._button('repeat', () => this._toggleLoop());
+        this.controlsActor.add_child(this._loopButton);
+
+        // Seekbar, using the same track-and-fill UI as the volume control
+        this.seekActor = new St.BoxLayout({
+            style_class: 'di-volume-row',
+            visible: false,
+            reactive: true,
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+            text_direction: Clutter.TextDirection.LTR,
+        });
+        this._seekLevel = 0;
+        this._seekSlider = new Slider(this._callbacks.grabActor, {
+            onDrag: level => {
+                this._seekLevel = level;
+                this._seekSlider.setValue(level, false);
+            },
+            onDragEnd: () => this._commitSeek(),
+        });
+        this._seekSlider.track.connect('notify::width', () => this._applySeekFill(false));
+        this._seekElapsedLabel = new St.Label({
+            style_class: 'di-vol-percent',
+            y_align: Clutter.ActorAlign.CENTER,
+            x_align: Clutter.ActorAlign.END,
+            text: '0:00',
+        });
+        this._seekTotalLabel = new St.Label({
+            style_class: 'di-vol-percent',
+            y_align: Clutter.ActorAlign.CENTER,
+            text: '0:00',
+        });
+        this.seekActor.add_child(this._seekElapsedLabel);
+        this.seekActor.add_child(this._seekSlider.hitArea);
+        this.seekActor.add_child(this._seekTotalLabel);
     }
 
     get hasMusic() {
@@ -67,12 +115,19 @@ export class MediaView {
         return button;
     }
 
+    // The seekbar is only worth showing for tracks with a known length
+    get seekable() {
+        return this._hasMusic && this._canSeek && this._settings.get_boolean('show-seekbar');
+    }
+
     updateLabels() {
         if (this._destroyed)
             return;
         this._prevButton.accessible_name = _('Previous track');
         this._playButton.accessible_name = _(this._playing ? 'Pause' : 'Play');
         this._nextButton.accessible_name = _('Next track');
+        this._shuffleButton.accessible_name = _('Shuffle');
+        this._loopButton.accessible_name = _('Loop');
     }
 
     // source is the app playing: {name, icon}
@@ -83,6 +138,7 @@ export class MediaView {
         this._hasMusic = !!player && !!player.trackTitle && player.status !== 'Stopped';
         // Kept here: the timers below would throw reading a player the shell just closed, which stops them
         this._playing = this._hasMusic && player.status === 'Playing';
+        this._syncCapabilities(player);
         if (this._hasMusic) {
             this._playButton.child.gicon = loadIcon(player.status === 'Playing' ? 'pause' : 'play');
             this._playButton.accessible_name = _(this._playing ? 'Pause' : 'Play');
@@ -100,6 +156,144 @@ export class MediaView {
     raisePlayer() {
         if (this._hasMusic)
             this._player?.raise();
+    }
+
+    // Re-reads the player's MPRIS capabilities and state. A property missing from the proxy's
+    // cache means the player does not expose it, which hides the matching button.
+    _syncCapabilities(player) {
+        const proxy = this._hasMusic ? player?._playerProxy ?? null : null;
+        if (proxy !== this._seekProxy) {
+            this._seekProxy?.disconnectObject(this);
+            this._seekProxy = proxy;
+            proxy?.connectObject('g-signal', (_p, _sender, signal) => {
+                if (signal === 'Seeked')
+                    this._refreshPosition(false);
+            }, this);
+            this._positionUs = 0;
+        }
+        const shuffle = proxy?.get_cached_property('Shuffle') ?? null;
+        const loop = proxy?.get_cached_property('LoopStatus') ?? null;
+        this._canShuffle = shuffle !== null;
+        this._shuffle = shuffle?.unpack() ?? false;
+        this._canLoop = loop !== null;
+        this._loopStatus = loop?.unpack() ?? 'None';
+        this._canSeek = proxy?.get_cached_property('CanSeek')?.unpack() ?? false;
+        const metadata = proxy?.Metadata ?? null;
+        this._trackId = metadata?.['mpris:trackid']?.deepUnpack() ?? null;
+        this._lengthUs = metadata?.['mpris:length']?.deepUnpack() ?? 0;
+        this._syncControls();
+        this._updateSeekLabels();
+        this._applySeekFill(false);
+        this._refreshPosition(false);
+        this._syncSeekTimer();
+    }
+
+    syncControls() {
+        if (this._destroyed)
+            return;
+        this._syncControls();
+    }
+
+    _syncControls() {
+        this._shuffleButton.visible = this._hasMusic && this._settings.get_boolean('show-shuffle') && this._canShuffle;
+        this._loopButton.visible = this._hasMusic && this._settings.get_boolean('show-loop') && this._canLoop;
+        if (this._shuffle)
+            this._shuffleButton.add_style_class_name('di-btn-active');
+        else
+            this._shuffleButton.remove_style_class_name('di-btn-active');
+        this._loopButton.child.gicon = loadIcon(this._loopStatus === 'Track' ? 'repeat-1' : 'repeat');
+        if (this._loopStatus !== 'None')
+            this._loopButton.add_style_class_name('di-btn-active');
+        else
+            this._loopButton.remove_style_class_name('di-btn-active');
+    }
+
+    _setProperty(name, value) {
+        this._player?._playerProxy?.call('org.freedesktop.DBus.Properties.Set',
+            new GLib.Variant('(ssv)', ['org.mpris.MediaPlayer2.Player', name, value]),
+            Gio.DBusCallFlags.NONE, -1, null, null);
+    }
+
+    _toggleShuffle() {
+        this._shuffle = !this._shuffle;
+        this._syncControls();
+        this._setProperty('Shuffle', new GLib.Variant('b', this._shuffle));
+    }
+
+    _toggleLoop() {
+        this._loopStatus = { None: 'Track', Track: 'Playlist', Playlist: 'None' }[this._loopStatus] ?? 'Track';
+        this._syncControls();
+        this._setProperty('LoopStatus', new GLib.Variant('s', this._loopStatus));
+    }
+
+    _applySeekFill(animate) {
+        if (this._destroyed)
+            return;
+        const level = this._lengthUs > 0 ? this._positionUs / this._lengthUs : 0;
+        this._seekSlider.setValue(level, animate);
+    }
+
+    _updateSeekLabels() {
+        this._seekElapsedLabel.text = this._formatTime(this._positionUs);
+        this._seekTotalLabel.text = this._formatTime(this._lengthUs);
+    }
+
+    _formatTime(us) {
+        const total = Math.max(0, Math.round(us / 1_000_000));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        const two = n => String(n).padStart(2, '0');
+        return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+    }
+
+    _commitSeek() {
+        this._positionUs = Math.round(this._seekLevel * this._lengthUs);
+        this._applySeekFill(false);
+        this._updateSeekLabels();
+        const proxy = this._player?._playerProxy;
+        if (!proxy || !this._trackId || this._lengthUs <= 0)
+            return;
+        proxy.call('org.mpris.MediaPlayer2.Player.SetPosition',
+            new GLib.Variant('(ox)', [this._trackId, this._positionUs]),
+            Gio.DBusCallFlags.NONE, -1, null, null);
+    }
+
+    // Players rarely signal position changes, so the position is read on demand
+    _refreshPosition(animate) {
+        const proxy = this._player?._playerProxy;
+        if (!proxy || !this._canSeek || this._seekSlider.dragging)
+            return;
+        proxy.call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', ['org.mpris.MediaPlayer2.Player', 'Position']),
+            Gio.DBusCallFlags.NONE, -1, null, (p, res) => {
+                try {
+                    const [value] = p.call_finish(res).deepUnpack();
+                    if (this._destroyed || this._seekSlider.dragging)
+                        return;
+                    this._positionUs = value.get_int64();
+                    this._applySeekFill(animate);
+                    this._updateSeekLabels();
+                } catch {
+                    // The player may vanish between the call and the reply
+                }
+            });
+    }
+
+    // Follows the playback position with a one-second timer while the seekbar is visible
+    syncSeekTimer() {
+        if (this._destroyed)
+            return;
+        const wanted = this.seekable && this._playing && this.seekActor.visible;
+        if (wanted && !this._seekTimerId) {
+            this._seekTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+                this._refreshPosition(true);
+                return GLib.SOURCE_CONTINUE;
+            });
+        } else if (!wanted && this._seekTimerId) {
+            GLib.source_remove(this._seekTimerId);
+            this._seekTimerId = 0;
+        }
     }
 
     // Vinyl mode: the cover turns while playing and stops where it is when paused
@@ -260,6 +454,13 @@ export class MediaView {
         this._destroyed = true;
         this._artCancellable.cancel();
         this.artActor.remove_transition('di-spin');
+        if (this._seekTimerId) {
+            GLib.source_remove(this._seekTimerId);
+            this._seekTimerId = 0;
+        }
+        this._seekProxy?.disconnectObject(this);
+        this._seekProxy = null;
+        this._seekSlider.destroy();
         this._player = null;
         this._settings = null;
         this._callbacks = null;

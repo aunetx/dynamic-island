@@ -9,7 +9,7 @@ Supports GNOME Shell 46–50.
 
 ## Features
 
-- **Media** — album art, track info, play/pause/next controls, a volume slider and a music visualizer from any MPRIS player
+- **Media** — album art, track info, play/pause/next controls and a music visualizer from any MPRIS player, with a shuffle button, loop button, seekbar and volume slider when the player supports them (each toggleable in the preferences)
 - **Always visible** — optionally keep an empty black pill on screen when nothing is playing
 - **Positioning** — always in the top bar, around the clock like the iPhone notch, with configurable rest height/width and an optional flush, notch-like rest
 - **Preferences** — everything is configurable live, with a reset-to-defaults button

@@ -73,6 +73,23 @@ export function buildCoverGroup(settings) {
     return cover;
 }
 
+export function buildControlsGroup(settings) {
+    const controls = new Adw.PreferencesGroup({ title: _('Controls') });
+    const items = [
+        ['show-volume', _('Volume slider'), null],
+        ['show-seekbar', _('Seekbar'), _('Only shown for tracks with a known length')],
+        ['show-shuffle', _('Shuffle button'), _('Only shown when the player supports shuffle')],
+        ['show-loop', _('Loop button'), _('Only shown when the player supports loop')],
+    ];
+    for (const [key, title, subtitle] of items) {
+        const props = subtitle ? { title, subtitle, use_markup: false } : { title, use_markup: false };
+        const row = new Adw.SwitchRow(props);
+        settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+        controls.add(row);
+    }
+    return controls;
+}
+
 export function buildVisualizerGroup(settings, pageSignalIds) {
     const visualizer = new Adw.PreferencesGroup({ title: _('Music visualizer') });
 

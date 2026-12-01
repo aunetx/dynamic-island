@@ -5,10 +5,10 @@ import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import { loadIcon } from './layout.js';
+import { Slider } from './slider.js';
 
 export class VolumeControl {
     constructor(grabActor, callbacks) {
-        this._grabActor = grabActor;
         this._callbacks = callbacks;
         this._destroyed = false;
         this._volFillIdleId = 0;
@@ -16,9 +16,6 @@ export class VolumeControl {
         this._volMuted = false;
         this._lastNonZeroVol = 0.5;
         this._volIconName = 'volume-2';
-        this._volDragging = false;
-        this._volGrab = null;
-        this._volEventId = 0;
         this._mixerControl = null;
         this._mixerStream = null;
 
@@ -63,41 +60,16 @@ export class VolumeControl {
         });
         this._volMuteBtn.connect('clicked', () => this._toggleMute());
 
-        this._volHitArea = new St.Widget({
-            reactive: true,
-            track_hover: true,
-            x_expand: true,
-            height: 22,
-            y_align: Clutter.ActorAlign.CENTER,
-            text_direction: Clutter.TextDirection.LTR,
-            layout_manager: new Clutter.BinLayout(),
+        this._slider = new Slider(grabActor, {
+            onDrag: level => this._setVolume(level),
+            onDragEnd: () => {
+                this._syncPercentStyle();
+                this._syncFromStream();
+                this._callbacks.onDragEnd();
+            },
         });
-        this._volTrack = new St.BoxLayout({
-            style_class: 'di-vol-track',
-            x_expand: true,
-            x_align: Clutter.ActorAlign.FILL,
-            height: 6,
-            y_align: Clutter.ActorAlign.CENTER,
-            clip_to_allocation: true,
-            text_direction: Clutter.TextDirection.LTR,
-        });
-        this._volFill = new St.Widget({
-            style_class: 'di-vol-fill',
-            x_expand: false,
-            y_expand: true,
-            width: 0,
-        });
-        this._volTrack.add_child(this._volFill);
-        this._volHitArea.add_child(this._volTrack);
-
-        this._volTrack.connect('notify::width', () => this.scheduleFillSync());
-        this._volHitArea.connect('notify::hover', () => this._updateTrackStyle());
-        this._volHitArea.connect('button-press-event', (_actor, event) => {
-            if (event.get_button() !== Clutter.BUTTON_PRIMARY)
-                return Clutter.EVENT_PROPAGATE;
-            this._startDrag(event);
-            return Clutter.EVENT_STOP;
-        });
+        this._slider.track.connect('notify::width', () => this.scheduleFillSync());
+        this._slider.hitArea.connect('notify::hover', () => this._syncPercentStyle());
 
         this._volPercentLabel = new St.Label({
             style_class: 'di-vol-percent',
@@ -107,12 +79,12 @@ export class VolumeControl {
         });
 
         this.actor.add_child(this._volMuteBtn);
-        this.actor.add_child(this._volHitArea);
+        this.actor.add_child(this._slider.hitArea);
         this.actor.add_child(this._volPercentLabel);
     }
 
     get isDragging() {
-        return this._volDragging;
+        return this._slider.dragging;
     }
 
     init() {
@@ -134,7 +106,7 @@ export class VolumeControl {
             return;
         const pct = this._volMuted ? 0 : Math.round(this._volLevel * 100);
         this._volMuteBtn.accessible_name = _(pct === 0 ? 'Unmute' : 'Mute');
-        this._volHitArea.accessible_name = _('Volume');
+        this._slider.hitArea.accessible_name = _('Volume');
         this._volPercentLabel.text = _('%d%%').format(pct);
     }
 
@@ -154,12 +126,11 @@ export class VolumeControl {
             GLib.Source.remove(this._volFillIdleId);
             this._volFillIdleId = 0;
         }
-        this._endDrag();
+        this._slider.destroy();
         this._mixerStream?.disconnectObject(this);
         this._mixerStream = null;
         this._mixerControl?.disconnectObject(this);
         this._mixerControl = null;
-        this._grabActor = null;
         this._callbacks = null;
     }
 
@@ -179,7 +150,7 @@ export class VolumeControl {
     }
 
     _syncFromStream() {
-        if (this._destroyed || this._volDragging)
+        if (this._destroyed || this._slider.dragging)
             return;
         const max = this._mixerControl?.get_vol_max_norm() || 65536;
         const muted = !this._mixerStream || this._mixerStream.is_muted;
@@ -227,40 +198,19 @@ export class VolumeControl {
     }
 
     _applyFill(animate) {
-        if (this._destroyed || !this._volTrack.mapped)
-            return;
-        const trackWidth = this._volTrack.width;
-        if (trackWidth <= 0)
-            return;
-        const targetWidth = Math.round(trackWidth * Math.max(0, Math.min(1, this._volLevel)));
-        if (animate && this.actor.visible && !this._volDragging) {
-            this._volFill.ease({
-                width: targetWidth,
-                duration: 170,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            });
-        } else {
-            this._volFill.remove_all_transitions();
-            this._volFill.width = targetWidth;
-        }
-    }
-
-    _updateTrackStyle() {
         if (this._destroyed)
             return;
-        const active = this._volHitArea.hover || this._volDragging;
-        if (active) {
-            this._volTrack.add_style_class_name('di-vol-track-active');
+        this._slider.setValue(this._volLevel, animate);
+    }
+
+    _syncPercentStyle() {
+        if (this._destroyed)
+            return;
+        const active = this._slider.hitArea.hover || this._slider.dragging;
+        if (active)
             this._volPercentLabel.add_style_class_name('di-vol-percent-active');
-        } else {
-            this._volTrack.remove_style_class_name('di-vol-track-active');
+        else
             this._volPercentLabel.remove_style_class_name('di-vol-percent-active');
-        }
-        this._volTrack.ease({
-            height: active ? 7 : 6,
-            duration: 160,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        });
     }
 
     _setVolume(level, animate = false) {
@@ -271,7 +221,7 @@ export class VolumeControl {
             this._lastNonZeroVol = clamped;
         this._volLevel = clamped;
         this._volMuted = clamped === 0;
-        this._updateDisplay(animate && !this._volDragging);
+        this._updateDisplay(animate && !this._slider.dragging);
         if (!this._mixerStream || !this._mixerControl)
             return;
         const max = this._mixerControl.get_vol_max_norm();
@@ -308,73 +258,4 @@ export class VolumeControl {
         }
     }
 
-    _setVolumeFromEvent(event) {
-        const [stageX] = event.get_coords();
-        const [trackX] = this._volTrack.get_transformed_position();
-        const [transformedW] = this._volTrack.get_transformed_size();
-        const width = transformedW > 0 ? transformedW : this._volTrack.width;
-        if (width > 0)
-            this._setVolume(Math.max(0, Math.min(1, (stageX - trackX) / width)));
-    }
-
-    _startDrag(event) {
-        if (this._destroyed || !this._grabActor)
-            return;
-        this._endDrag();
-        this._volDragging = true;
-        this._volGrab = global.stage.grab(this._grabActor);
-        this._volEventId = this._grabActor.connect('event', (_actor, ev) => this._onDragEvent(ev));
-        this._updateTrackStyle();
-        this._setVolumeFromEvent(event);
-    }
-
-    _onDragEvent(ev) {
-        try {
-            const type = ev.type();
-            if (type === Clutter.EventType.ENTER || type === Clutter.EventType.LEAVE)
-                return Clutter.EVENT_PROPAGATE;
-            if (type === Clutter.EventType.MOTION || type === Clutter.EventType.TOUCH_UPDATE) {
-                if (type === Clutter.EventType.MOTION && (ev.get_state() & Clutter.ModifierType.BUTTON1_MASK) === 0) {
-                    this._endDrag();
-                    return Clutter.EVENT_STOP;
-                }
-                this._setVolumeFromEvent(ev);
-                return Clutter.EVENT_STOP;
-            }
-            if ((type === Clutter.EventType.BUTTON_RELEASE && ev.get_button() === Clutter.BUTTON_PRIMARY) ||
-                type === Clutter.EventType.TOUCH_END || type === Clutter.EventType.TOUCH_CANCEL) {
-                if (type === Clutter.EventType.BUTTON_RELEASE)
-                    this._setVolumeFromEvent(ev);
-                this._endDrag();
-                return Clutter.EVENT_STOP;
-            }
-            if (type === Clutter.EventType.KEY_PRESS && ev.get_key_symbol() === Clutter.KEY_Escape) {
-                this._endDrag();
-                return Clutter.EVENT_STOP;
-            }
-        } catch (e) {
-            this._endDrag();
-            console.error(e);
-        }
-        return Clutter.EVENT_PROPAGATE;
-    }
-
-    _endDrag() {
-        if (this._volEventId && this._grabActor) {
-            this._grabActor.disconnect(this._volEventId);
-            this._volEventId = 0;
-        }
-        if (this._volGrab) {
-            this._volGrab.dismiss();
-            this._volGrab = null;
-        }
-        if (!this._volDragging)
-            return;
-        this._volDragging = false;
-        if (this._destroyed)
-            return;
-        this._updateTrackStyle();
-        this._syncFromStream();
-        this._callbacks.onDragEnd();
-    }
 }

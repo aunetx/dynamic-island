@@ -9,6 +9,8 @@
 .di-btn:hover { background-color: rgba(255,255,255,0.14); }
 .di-btn:active { background-color: rgba(255,255,255,0.25); }
 .di-btn StIcon { icon-size: 22px; }
+.di-btn-active { background-color: rgba(255,255,255,0.18); }
+.di-btn-active:hover { background-color: rgba(255,255,255,0.24); }
 .di-play StIcon { icon-size: 30px; }
 .di-volume-row { spacing: 10px; min-height: 22px; min-width: 220px; padding: 0 2px; }
 .di-vol-btn { padding: 3px; border-radius: 999px; }
