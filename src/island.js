@@ -120,6 +120,7 @@ export const Island = GObject.registerClass(
                 'changed::rest-height', () => this._updateLayouts(),
                 'changed::rest-width', () => this._updateLayouts(),
                 'changed::rest-notch', () => this._updateLayouts(),
+                'changed::clock-margin', () => this._positioner.scheduleReposition(),
                 'changed::art-size', () => this._updateLayouts(),
                 'changed::art-size-expanded', () => this._updateLayouts(),
                 'changed::art-shape', () => this._updateLayouts(),

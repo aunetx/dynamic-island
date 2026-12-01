@@ -43,7 +43,7 @@ export class Positioner {
         const dateMenu = Main.panel.statusArea.dateMenu;
         dateMenu.connectObject('notify::hover', () => this._callbacks.onHover(), this);
         dateMenu.menu.connectObject('open-state-changed', () => this._callbacks.onHover(), this);
-        this.notchActor.width = clock.width;
+        this.notchActor.width = this._gapWidth(clock);
         this.scheduleReposition();
 
         // Reparenting cuts the show animation short, which would leave a shown island invisible
@@ -86,8 +86,8 @@ export class Positioner {
             return;
         // Line the gap (or the whole expanded island) up with the clock
         const clock = Main.panel.statusArea.dateMenu.container;
-        if (this.notchActor.width !== clock.width)
-            this.notchActor.width = clock.width;
+        if (this.notchActor.width !== this._gapWidth(clock))
+            this.notchActor.width = this._gapWidth(clock);
         const gapAligned = this.notchActor.visible && this._island.visible && !this._callbacks.isMorphing();
         const anchor = gapAligned
             ? this._topRow.x + this.notchActor.x + this.notchActor.width / 2
@@ -117,6 +117,13 @@ export class Positioner {
         this._topRow = null;
         this._settings = null;
         this._callbacks = null;
+    }
+
+    // Width of the transparent gap showing the clock: the clock widget plus the configured
+    // margin on each side. The clock paints above the island, so a negative margin tightens
+    // the gap past the widget's own padding without covering its text.
+    _gapWidth(clock) {
+        return clock.width + 2 * this._settings.get_int('clock-margin');
     }
 
     _disconnectDateMenu() {

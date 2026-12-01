@@ -23,6 +23,11 @@
       <default>false</default>
       <summary>Make the resting pill flush with the top edge of the screen, like the notch</summary>
     </key>
+    <key name="clock-margin" type="i">
+      <range min="-32" max="64"/>
+      <default>0</default>
+      <summary>Extra space between the clock and the resting pill on each side, negative tightens it</summary>
+    </key>
     <key name="art-size" type="i">
       <range min="16" max="40"/>
       <default>26</default>
@@ -62,7 +67,7 @@
     </key>
     <key name="expand-on" type="s">
       <choices>
-        <choice value="hover"/><choice value="click"/><choice value="both"/>
+        <choice value="hover"/><choice value="click"/>
       </choices>
       <default>'hover'</default>
       <summary>What opens the details view</summary>

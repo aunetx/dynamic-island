@@ -5,7 +5,7 @@ import { gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensio
 
 import { createComboRow } from './widgets.js';
 
-const EXPAND_ON_KEYS = ['hover', 'click', 'both'];
+const EXPAND_ON_KEYS = ['hover', 'click'];
 
 export function buildSizeGroup(settings) {
     const group = new Adw.PreferencesGroup({ title: _('Size') });
@@ -33,6 +33,14 @@ export function buildSizeGroup(settings) {
     });
     settings.bind('rest-notch', restNotch, 'active', Gio.SettingsBindFlags.DEFAULT);
 
+    const clockMargin = new Adw.SpinRow({
+        title: _('Clock margin'),
+        subtitle: _('Extra pixels between the clock and the resting pill on each side, negative tightens it'),
+        use_markup: false,
+        adjustment: new Gtk.Adjustment({ lower: -32, upper: 64, step_increment: 1, page_increment: 8 }),
+    });
+    settings.bind('clock-margin', clockMargin, 'value', Gio.SettingsBindFlags.DEFAULT);
+
     const textWidth = new Adw.SpinRow({
         title: _('Max text width'),
         subtitle: _('Longer titles are cut with an ellipsis, lower makes the island narrower'),
@@ -57,6 +65,7 @@ export function buildSizeGroup(settings) {
     group.add(restHeight);
     group.add(restWidth);
     group.add(restNotch);
+    group.add(clockMargin);
     group.add(textWidth);
     group.add(expandOn);
 
