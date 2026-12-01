@@ -55,6 +55,7 @@ export class Positioner {
             this._island.remove_all_transitions();
             this._island.hide();
         }
+        this._callbacks.onAfterReplace();
     }
 
     // Defer repositioning past Clutter's allocation cycle to avoid invalidating stage views mid-allocation
