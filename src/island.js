@@ -115,7 +115,7 @@ export const Island = GObject.registerClass(
             settings.connectObject(
                 'changed::always-visible', () => this._refresh(),
                 'changed::idle-expand-volume', () => this._refresh(),
-                'changed::show-volume', () => this._refresh(),
+                'changed::show-volume-slider', () => this._refresh(),
                 'changed::show-seekbar', () => this._refresh(),
                 'changed::show-shuffle', () => this._media.syncControls(),
                 'changed::show-loop', () => this._media.syncControls(),
@@ -264,7 +264,7 @@ export const Island = GObject.registerClass(
         // pill is allowed to expand into the volume slider
         _canExpand() {
             return this._media.hasMusic ||
-                (this._isIdle() && this._settings.get_boolean('idle-expand-volume') && this._settings.get_boolean('show-volume'));
+                (this._isIdle() && this._settings.get_boolean('idle-expand-volume'));
         }
 
         _compact() {
@@ -317,12 +317,12 @@ export const Island = GObject.registerClass(
                 return;
             const hasMusic = this._media.hasMusic;
             const alwaysVisible = this._settings.get_boolean('always-visible');
-            const showVolume = this._settings.get_boolean('show-volume');
+            const showVolumeSlider = this._settings.get_boolean('show-volume-slider');
             const idleVolume = this._settings.get_boolean('idle-expand-volume');
 
             this._morph(() => {
                 const expandedMusic = hasMusic && this._expanded;
-                const expandedIdle = !hasMusic && alwaysVisible && idleVolume && showVolume && this._expanded;
+                const expandedIdle = !hasMusic && alwaysVisible && idleVolume && this._expanded;
                 const expanded = expandedMusic || expandedIdle;
                 const notch = this._positioner.isNotch && !expanded;
                 // When only the volume slider shows, an empty top row would push it down with its spacing
@@ -333,7 +333,7 @@ export const Island = GObject.registerClass(
                 this._media.artistActor.visible = expandedMusic;
                 this._media.sourceActor.visible = expandedMusic && this._media.hasSourceName;
                 this._media.controlsActor.visible = expandedMusic;
-                this._volume.actor.visible = (expandedMusic && showVolume) || expandedIdle;
+                this._volume.actor.visible = (expandedMusic && showVolumeSlider) || expandedIdle;
                 this._media.seekActor.visible = expandedMusic && this._media.seekable;
                 this._visualizer.actor.visible = hasMusic && !expandedMusic;
                 this._topRow.visible = !expandedIdle;

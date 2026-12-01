@@ -72,7 +72,7 @@
       <default>'hover'</default>
       <summary>What opens the details view</summary>
     </key>
-    <key name="show-volume" type="b">
+    <key name="show-volume-slider" type="b">
       <default>true</default>
       <summary>Show the volume control in the expanded island</summary>
     </key>

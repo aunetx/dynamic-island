@@ -76,7 +76,7 @@ export function buildCoverGroup(settings) {
 export function buildControlsGroup(settings) {
     const controls = new Adw.PreferencesGroup({ title: _('Controls') });
     const items = [
-        ['show-volume', _('Volume slider'), null],
+        ['show-volume-slider', _('Volume slider'), null],
         ['show-seekbar', _('Seekbar'), _('Only shown for tracks with a known length')],
         ['show-shuffle', _('Shuffle button'), _('Only shown when the player supports shuffle')],
         ['show-loop', _('Loop button'), _('Only shown when the player supports loop')],

@@ -19,7 +19,7 @@ SHELL_VERSION := $(shell gnome-shell --version 2>/dev/null | sed 's/[^0-9]*\([0-
 SHELL_ARGS ?= $(shell [ "$(SHELL_VERSION)" -ge 49 ] 2>/dev/null && echo --devkit || echo --nested --wayland)
 
 .DEFAULT_GOAL := pack
-.PHONY: build pack install user-install pot test-shell test-shell-session test-prefs remove clean
+.PHONY: build pack install user-install pot test-shell test-shell-session test-shell-session-mock test-prefs remove clean
 
 
 build: clean
@@ -70,6 +70,11 @@ test-shell: pack
 
 test-shell-session: install
 	dbus-run-session -- sh scripts/test-shell-session.sh $(UUID) $(SHELL_ARGS)
+
+
+# Real MPRIS players don't exist in the nested session, so fake a few on the bus
+test-shell-session-mock: install
+	dbus-run-session -- sh -c 'python3 scripts/mock-mpris.py Deezer paused & python3 scripts/mock-mpris.py Firefox & sh scripts/test-shell-session.sh "$$@"' _ $(UUID) $(SHELL_ARGS)
 
 
 test-prefs: user-install
