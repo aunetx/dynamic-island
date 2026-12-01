@@ -20,8 +20,18 @@ export class Positioner {
         // The first show and content changes that keep the island's fixed size can leave the pill
         // misaligned around the clock until the next morph, so re-align on map and reallocation
         this._island.connect('notify::mapped', () => {
-            if (this._island.mapped)
-                this.scheduleReposition();
+            if (!this._island.mapped)
+                return;
+            this.scheduleReposition();
+            // Temporary probe for the first-show misplacement: re-check the placement shortly after
+            // each map, so a placement computed from stale state corrects itself within a second
+            for (const delay of [250, 1000]) {
+                GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+                    if (!this._destroyed)
+                        this.scheduleReposition();
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
         });
         this._island.connect('notify::allocation', () => this.scheduleReposition());
     }
@@ -40,8 +50,9 @@ export class Positioner {
             return;
         this._callbacks.onBeforeReplace();
 
-        // Empty slot: the notch island sits behind the clock, so it takes no room in the top bar
-        this._slot = new St.Widget({ width: 0 });
+        // Empty slot: the notch island sits behind the clock, so it takes no room in the top bar.
+        // A fixed layout guarantees no layout manager ever overrides the island's fixed position
+        this._slot = new St.Widget({ width: 0, layout_manager: new Clutter.FixedLayout() });
         Main.panel._centerBox.insert_child_at_index(this._slot, 0);
         this._slot.add_child(this._island);
 
@@ -123,10 +134,12 @@ export class Positioner {
         if (sig === this._lastLogSig)
             return;
         this._lastLogSig = sig;
-        console.log(`dynamic-island: placed at (${x},${y}) size=${w}x${h} gapAligned=${gapAligned} morphing=${this._callbacks.isMorphing()} ` +
+        const alloc = this._island.allocation;
+        console.log(`dynamic-island: placed at (${x},${y}) size=${w}x${h} gapAligned=${gapAligned} morphing=${this._callbacks.isMorphing()} exp=${this._callbacks.isExpanded()} ` +
             `gap=${this._callbacks.getGapCenter().toFixed(1)} shift=${this._callbacks.getAnchorShift().toFixed(1)} ` +
             `clock=${clock.x.toFixed(1)}+${clock.width.toFixed(1)} slot=${this._slot.x.toFixed(1)}` +
-            `${this._island.get_parent() === this._slot ? '' : '/BAD-PARENT'} allocX=${this._island.allocation.x1.toFixed(1)} ` +
+            `${this._island.get_parent() === this._slot ? '' : '/BAD-PARENT'} ` +
+            `alloc=${alloc.x1.toFixed(1)},${alloc.y1.toFixed(1)} ${(alloc.x2 - alloc.x1).toFixed(1)}x${(alloc.y2 - alloc.y1).toFixed(1)} ` +
             `panelH=${Main.panel.height}`);
     }
 

@@ -53,6 +53,7 @@ export const Island = GObject.registerClass(
                 getAnchorShift: () => this._anchorShift,
                 // Gap centre from island's left edge, from the layout state instead of the notch's
                 // laid-out x: the notch is hidden while expanded, so its allocated x goes stale
+                isExpanded: () => this._expanded,
                 getGapCenter: () => {
                     const pad = this._geometry.padding;
                     const art = this._media.artActor.visible ? this._geometry.artSize + this._geometry.spacing : 0;
