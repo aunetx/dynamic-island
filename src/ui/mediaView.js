@@ -35,7 +35,25 @@ export class MediaView {
         this._seekFillIdleId = 0;
         this._seekUILaterId = 0;
 
-        this.artActor = new St.Bin({ style_class: 'di-art', pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }) });
+        this._artBin = new St.Bin({ style_class: 'di-art', pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }) });
+        // BinLayout stack over the cover so the player-switcher button can sit on its top left
+        this.artActor = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
+            pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }),
+        });
+        this.artActor.add_child(this._artBin);
+        this._switchHint = false;
+        this._switchButton = new St.Button({
+            style_class: 'di-switch-btn',
+            visible: false,
+            reactive: true,
+            can_focus: false,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.START,
+            child: new St.Icon(),
+        });
+        this._switchButton.connect('clicked', () => this._callbacks.onSwitchPlayer?.());
+        this.artActor.add_child(this._switchButton);
 
         this.textActor = new St.BoxLayout({ style_class: 'di-text', x_expand: true, y_align: Clutter.ActorAlign.CENTER });
         // Through the layout manager: St.BoxLayout has `vertical` up to GNOME 47 and `orientation` from 48
@@ -119,6 +137,7 @@ export class MediaView {
     _button(name, callback, small = false) {
         const button = new St.Button({
             style_class: small ? 'di-btn di-btn-sm' : 'di-btn',
+            y_align: Clutter.ActorAlign.CENTER,
             child: new St.Icon({ gicon: loadIcon(name) }),
         });
         button.connect('clicked', callback);
@@ -138,6 +157,24 @@ export class MediaView {
         this._nextButton.accessible_name = _('Next track');
         this._shuffleButton.accessible_name = _('Shuffle');
         this._loopButton.accessible_name = _('Loop');
+        this._switchButton.accessible_name = _('Switch player');
+    }
+
+    // Hovering the expanded player shows a button carrying the next MPRIS player's icon
+    setSwitchHint(active) {
+        if (this._destroyed)
+            return;
+        this._switchHint = active;
+        this._syncSwitchHint();
+    }
+
+    _syncSwitchHint() {
+        const next = this._switchHint && this._hasMusic && this._callbacks.isExpanded()
+            ? this._callbacks.peekNextSource?.() ?? null
+            : null;
+        this._switchButton.visible = !!next;
+        if (next)
+            this._switchButton.child.gicon = toGicon(next.artworkIcon ?? next.icon);
     }
 
     // source is the app playing: {name, icon}
@@ -336,11 +373,11 @@ export class MediaView {
             return;
         const enabled = this._settings.get_boolean('art-spin');
         const spin = enabled && this._playing;
-        if (spin === !!this.artActor.get_transition('di-spin'))
+        if (spin === !!this._artBin.get_transition('di-spin'))
             return;
         if (spin) {
             // Plain transition, not ease(): ease() keeps the shell in "busy" mode for as long as it runs
-            const angle = this.artActor.rotation_angle_z % 360;
+            const angle = this._artBin.rotation_angle_z % 360;
             const transition = new Clutter.PropertyTransition({
                 property_name: 'rotation-angle-z',
                 duration: 8000,
@@ -349,11 +386,11 @@ export class MediaView {
             });
             transition.set_from(angle);
             transition.set_to(angle + 360);
-            this.artActor.add_transition('di-spin', transition);
+            this._artBin.add_transition('di-spin', transition);
         } else {
-            this.artActor.remove_transition('di-spin');
+            this._artBin.remove_transition('di-spin');
             if (!enabled)
-                this.artActor.rotation_angle_z = 0;
+                this._artBin.rotation_angle_z = 0;
         }
     }
 
@@ -372,7 +409,7 @@ export class MediaView {
             return;
         const radiusPx = `${Math.max(0, Math.round(this._lastArtRadius))}px`;
         const border = ART_BORDER[this._settings.get_string('art-border')]?.(this._settings);
-        this.artActor.style = `${this._artBackground} border-radius: ${radiusPx};` + (border ? ` border: ${border};` : '');
+        this._artBin.style = `${this._artBackground} border-radius: ${radiusPx};` + (border ? ` border: ${border};` : '');
     }
 
     _swapTrack(player) {
@@ -487,7 +524,7 @@ export class MediaView {
     destroy() {
         this._destroyed = true;
         this._artCancellable.cancel();
-        this.artActor.remove_transition('di-spin');
+        this._artBin.remove_transition('di-spin');
         if (this._seekTimerId) {
             GLib.source_remove(this._seekTimerId);
             this._seekTimerId = 0;

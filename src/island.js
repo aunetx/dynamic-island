@@ -39,6 +39,7 @@ export const Island = GObject.registerClass(
             this._hideProto = null;
             this._hideHookPending = false;
             this._holder = null;
+            this._mediaSource = null;
             this._panelHeight = Main.panel.height;
 
             this._grabActor = new Clutter.Actor({ width: 0, height: 0, reactive: true });
@@ -65,6 +66,8 @@ export const Island = GObject.registerClass(
                 isShown: () => this._shown,
                 isExpanded: () => this._expanded,
                 onMorph: change => this._morph(change),
+                peekNextSource: () => this._mediaSource?.peekNextSource() ?? null,
+                onSwitchPlayer: () => this._mediaSource?.cyclePlayer(),
             });
 
             this._visualizer = new Visualizer(settings);
@@ -101,7 +104,10 @@ export const Island = GObject.registerClass(
             this._applyGeometry(this._compact());
             this._volume.init();
 
-            this.connect('notify::hover', () => this._hover.onHover());
+            this.connect('notify::hover', () => {
+                this._hover.onHover();
+                this._media.setSwitchHint(this.hover);
+            });
             this.connect('notify::width', () => this._positioner.scheduleReposition());
             this.connect('notify::height', () => this._positioner.scheduleReposition());
             this.connect('destroy', () => this._onDestroy());
@@ -173,6 +179,10 @@ export const Island = GObject.registerClass(
         }
 
         // source is the app playing: {name, icon}
+        setMediaSource(source) {
+            this._mediaSource = source;
+        }
+
         setPlayer(player, source) {
             if (this._destroyed)
                 return;
@@ -342,6 +352,7 @@ export const Island = GObject.registerClass(
             if (this._volume.actor.visible)
                 this._volume.scheduleFillSync();
             this._media.syncSeekTimer();
+            this._media.setSwitchHint(this.hover);
             this._setShown(hasMusic || alwaysVisible);
         }
 
