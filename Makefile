@@ -74,7 +74,7 @@ test-shell-session: install
 
 # Real MPRIS players don't exist in the nested session, so fake a few on the bus
 test-shell-session-mock: install
-	dbus-run-session -- sh -c 'python3 scripts/mock-mpris.py Deezer paused & python3 scripts/mock-mpris.py Firefox & sh scripts/test-shell-session.sh "$$@"' _ $(UUID) $(SHELL_ARGS)
+	dbus-run-session -- sh -c 'gjs -m scripts/mock-mpris.js Deezer paused & gjs -m scripts/mock-mpris.js Firefox & sh scripts/test-shell-session.sh "$$@"' _ $(UUID) $(SHELL_ARGS)
 
 
 test-prefs: user-install
