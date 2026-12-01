@@ -257,7 +257,7 @@ export class MediaView {
     _updateSeekUI(animate) {
         if (this._destroyed || this._seekUILaterId)
             return;
-        this._seekUILaterId = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
+        this._seekUILaterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             this._seekUILaterId = 0;
             this._applySeekFill(animate);
             this._updateSeekLabels();
@@ -497,7 +497,7 @@ export class MediaView {
             this._seekFillIdleId = 0;
         }
         if (this._seekUILaterId) {
-            Meta.later_remove(this._seekUILaterId);
+            global.compositor.get_laters().remove(this._seekUILaterId);
             this._seekUILaterId = 0;
         }
         this._seekProxy?.disconnectObject(this);
