@@ -1,7 +1,7 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {Island} from './island.js';
-import {MediaSource} from './media.js';
+import {Island} from './island/island.js';
+import {MediaSource} from './media/media.js';
 
 const SOURCES = [MediaSource];
 

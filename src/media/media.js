@@ -49,6 +49,8 @@ export class MediaSource {
         this._island = island;
         this._players = new Map();
         this._current = null;
+        this._pinned = null;
+        this._island.setMediaSource(this);
 
         Gio.DBus.session.call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
             'ListNames', null, null, Gio.DBusCallFlags.NONE, -1, null, (connection, res) => {
@@ -73,11 +75,37 @@ export class MediaSource {
             this._release(entry);
         this._players = null;
         this._current = null;
+        this._island.setMediaSource(null);
         this._island = null;
     }
 
+    // The switcher cycles manually through the players; auto-picking resumes when the pinned one
+    // stops reporting music or leaves the bus
+    cyclePlayer() {
+        if (!this._players || this._players.size < 2)
+            return;
+        const players = [...this._players.values()].map(entry => entry.player);
+        const idx = players.indexOf(this._current);
+        this._pinned = players[(idx + 1) % players.length] ?? null;
+        if (this._pinned)
+            this._update();
+    }
+
+    // Source of the player the switcher would select, used as its icon hint
+    peekNextSource() {
+        if (!this._players || this._players.size < 2)
+            return null;
+        const players = [...this._players.values()].map(entry => entry.player);
+        const idx = players.indexOf(this._current);
+        const next = players[(idx + 1) % players.length];
+        return next ? sourceOf(next) : null;
+    }
+
     _update(changed = null) {
-        this._current = pickPlayer([...this._players.values()].map(entry => entry.player), this._current, changed);
+        const players = [...this._players.values()].map(entry => entry.player);
+        if (this._pinned && (!players.includes(this._pinned) || !this._pinned.trackTitle || this._pinned.status === 'Stopped'))
+            this._pinned = null;
+        this._current = this._pinned ?? pickPlayer(players, this._current, changed);
         this._island.setPlayer(this._current, this._current && sourceOf(this._current));
     }
 

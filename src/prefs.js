@@ -2,7 +2,7 @@ import Adw from 'gi://Adw';
 import GLib from 'gi://GLib';
 import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { buildCoverGroup, buildVisualizerGroup } from './prefs/appearanceGroups.js';
+import { buildControlsGroup, buildCoverGroup, buildVisualizerGroup } from './prefs/appearanceGroups.js';
 import { buildGeneralGroup } from './prefs/generalGroups.js';
 import { buildResetGroup, buildSizeGroup } from './prefs/layoutGroups.js';
 
@@ -57,6 +57,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         page.add(buildSizeGroup(settings));
         page.add(buildCoverGroup(settings));
         page.add(buildVisualizerGroup(settings, pageSignalIds));
+        page.add(buildControlsGroup(settings));
         page.add(buildResetGroup(window, settings, scheduleRebuild));
         return page;
     }

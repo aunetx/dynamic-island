@@ -4,12 +4,12 @@ import Graphene from 'gi://Graphene';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import { HoverController } from './ui/hoverController.js';
-import { buildLayouts, easeOutExpo, lerp } from './ui/layout.js';
-import { MediaView } from './ui/mediaView.js';
-import { Positioner } from './ui/positioner.js';
-import { Visualizer } from './ui/visualizer.js';
-import { VolumeControl } from './ui/volumeControl.js';
+import { HoverController } from './hoverController.js';
+import { buildLayouts, easeOutExpo, lerp } from './layout.js';
+import { MediaView } from '../media/mediaView.js';
+import { Positioner } from './positioner.js';
+import { Visualizer } from '../media/visualizer.js';
+import { VolumeControl } from '../media/volumeControl.js';
 
 const EQ_MAX_HEIGHT = 18;
 
@@ -39,6 +39,7 @@ export const Island = GObject.registerClass(
             this._hideProto = null;
             this._hideHookPending = false;
             this._holder = null;
+            this._mediaSource = null;
             this._panelHeight = Main.panel.height;
 
             this._grabActor = new Clutter.Actor({ width: 0, height: 0, reactive: true });
@@ -61,9 +62,12 @@ export const Island = GObject.registerClass(
             });
 
             this._media = new MediaView(settings, {
+                grabActor: this._grabActor,
                 isShown: () => this._shown,
                 isExpanded: () => this._expanded,
                 onMorph: change => this._morph(change),
+                peekNextSource: () => this._mediaSource?.peekNextSource() ?? null,
+                onSwitchPlayer: () => this._mediaSource?.cyclePlayer(),
             });
 
             this._visualizer = new Visualizer(settings);
@@ -91,6 +95,7 @@ export const Island = GObject.registerClass(
             this._topRow.add_child(this._visualizer.actor);
             this._topRow.add_child(this._media.controlsActor);
 
+            this.add_child(this._media.seekActor);
             this.add_child(this._volume.actor);
 
             this._updateControlLabels();
@@ -113,6 +118,10 @@ export const Island = GObject.registerClass(
             settings.connectObject(
                 'changed::always-visible', () => this._refresh(),
                 'changed::idle-expand-volume', () => this._refresh(),
+                'changed::show-volume-slider', () => this._refresh(),
+                'changed::show-seekbar', () => this._refresh(),
+                'changed::show-shuffle', () => this._media.syncControls(),
+                'changed::show-loop', () => this._media.syncControls(),
                 'changed::eq-style', () => {
                     this._visualizer.syncStyle();
                     this._refresh();
@@ -167,6 +176,10 @@ export const Island = GObject.registerClass(
         }
 
         // source is the app playing: {name, icon}
+        setMediaSource(source) {
+            this._mediaSource = source;
+        }
+
         setPlayer(player, source) {
             if (this._destroyed)
                 return;
@@ -184,7 +197,8 @@ export const Island = GObject.registerClass(
             const source = event.get_source?.()
                 ?? global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
             for (let src = source; src && src !== this; src = src.get_parent()) {
-                if (src === this._volume.actor || src === this._media.controlsActor || src instanceof St.Button)
+                if (src === this._volume.actor || src === this._media.seekActor ||
+                    src === this._media.controlsActor || src === this._media.sourceActor || src instanceof St.Button)
                     return Clutter.EVENT_PROPAGATE;
             }
             this._runSingleClickAction();
@@ -311,6 +325,7 @@ export const Island = GObject.registerClass(
                 return;
             const hasMusic = this._media.hasMusic;
             const alwaysVisible = this._settings.get_boolean('always-visible');
+            const showVolumeSlider = this._settings.get_boolean('show-volume-slider');
             const idleVolume = this._settings.get_boolean('idle-expand-volume');
 
             this._morph(() => {
@@ -326,13 +341,16 @@ export const Island = GObject.registerClass(
                 this._media.artistActor.visible = expandedMusic;
                 this._media.sourceActor.visible = expandedMusic && this._media.hasSourceName;
                 this._media.controlsActor.visible = expandedMusic;
-                this._volume.actor.visible = expanded;
+                this._volume.actor.visible = (expandedMusic && showVolumeSlider) || expandedIdle;
+                this._media.seekActor.visible = expandedMusic && this._media.seekable;
                 this._visualizer.actor.visible = hasMusic && !expandedMusic;
                 this._topRow.visible = !expandedIdle;
+                this._media.syncSwitchHint();
             });
 
             if (this._volume.actor.visible)
                 this._volume.scheduleFillSync();
+            this._media.syncSeekTimer();
             this._setShown(hasMusic || alwaysVisible);
         }
 
@@ -382,6 +400,7 @@ export const Island = GObject.registerClass(
                 this._media.controlsActor,
                 this._visualizer.actor,
                 this._volume.actor,
+                this._media.seekActor,
             ]) {
                 actor.remove_all_transitions();
                 actor.opacity = 255;
@@ -397,7 +416,7 @@ export const Island = GObject.registerClass(
             }
             const fadeTargets = this._media.hasMusic
                 ? (expanded
-                    ? [this._media.sourceActor, this._media.artistActor, this._media.controlsActor, this._volume.actor, ...appearing]
+                    ? [this._media.sourceActor, this._media.artistActor, this._media.controlsActor, this._volume.actor, this._media.seekActor, ...appearing]
                     : [this._visualizer.actor])
                 : (expanded ? [this._volume.actor] : []);
             for (const actor of fadeTargets) {
@@ -486,7 +505,7 @@ export const Island = GObject.registerClass(
             const minWidth = this._settings.get_int('rest-width');
             this._topRow.style = `spacing: ${px(geometry.spacing)};`;
             this.style = `border-radius: ${top} ${top} ${bottom} ${bottom}; padding: ${geometry.padding.map(px).join(' ')};` +
-                ` spacing: ${this._volume.actor.visible ? '10px' : '0px'};` + (minWidth > 0 ? ` min-width: ${minWidth}px;` : '');
+                ` spacing: ${this._volume.actor.visible || this._media.seekActor.visible ? '10px' : '0px'};` + (minWidth > 0 ? ` min-width: ${minWidth}px;` : '');
             this._media.applyGeometry(geometry);
             // The visualizer can't be taller than the cover, otherwise it would force the pill taller
             this._visualizer.actor.height = Math.max(6, Math.min(EQ_MAX_HEIGHT, Math.round(geometry.artSize)));

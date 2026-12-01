@@ -72,6 +72,22 @@
       <default>'hover'</default>
       <summary>What opens the details view</summary>
     </key>
+    <key name="show-volume-slider" type="b">
+      <default>true</default>
+      <summary>Show the volume control in the expanded island</summary>
+    </key>
+    <key name="show-seekbar" type="b">
+      <default>true</default>
+      <summary>Show the seekbar for tracks with a known length</summary>
+    </key>
+    <key name="show-shuffle" type="b">
+      <default>true</default>
+      <summary>Show the shuffle button when the player supports it</summary>
+    </key>
+    <key name="show-loop" type="b">
+      <default>true</default>
+      <summary>Show the loop button when the player supports it</summary>
+    </key>
     <key name="eq-style" type="s">
       <choices>
         <choice value="bars"/><choice value="spectrum"/><choice value="segments"/>

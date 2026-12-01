@@ -3,7 +3,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
-import { lerp } from './layout.js';
+import { lerp } from '../island/layout.js';
 
 // Visualizer size per shape; levels animate toward random targets while playing
 const EQ_WIDTH = { bars: 21, spectrum: 30, segments: 23, solid: 30, wave: 30, ribbon: 30 };
