@@ -1,6 +1,6 @@
 #!/usr/bin/env -S gjs -m
 // Fake MPRIS player. Usage: mock-mpris.js [NAME] [paused]
-// Start several with different names to test cycling between sources.
+// Supports seek, shuffle and loop. Start several with different names to test cycling between sources.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import system from 'system';
@@ -25,7 +25,11 @@ const XML = `<node>
   <interface name="${PLAYER}">
     <method name="Next"/><method name="Previous"/><method name="Pause"/>
     <method name="PlayPause"/><method name="Stop"/><method name="Play"/>
+    <method name="Seek"><arg type="x" direction="in"/></method>
+    <method name="SetPosition"><arg type="o" direction="in"/><arg type="x" direction="in"/></method>
     <property name="PlaybackStatus" type="s" access="read"/>
+    <property name="LoopStatus" type="s" access="readwrite"/>
+    <property name="Shuffle" type="b" access="readwrite"/>
     <property name="Metadata" type="a{sv}" access="read"/>
     <property name="Position" type="x" access="read"/>
     <property name="CanGoNext" type="b" access="read"/>
@@ -37,7 +41,15 @@ const XML = `<node>
   </interface>
 </node>`;
 
-const state = {status: PAUSED ? 'Paused' : 'Playing', track: 0};
+const TRACK_LENGTH_US = 180000000;
+const state = {
+    status: PAUSED ? 'Paused' : 'Playing',
+    track: 0,
+    position: 0,
+    shuffle: false,
+    loop: 'None',
+    conn: null,
+};
 const flag = v => GLib.Variant.new_boolean(v);
 
 
@@ -45,7 +57,7 @@ function metadata() {
     const [title, artist] = TRACKS[state.track];
     return new GLib.Variant('a{sv}', {
         'mpris:trackid': new GLib.Variant('o', `/mock/track/${state.track}`),
-        'mpris:length': new GLib.Variant('x', 180000000),
+        'mpris:length': new GLib.Variant('x', TRACK_LENGTH_US),
         'xesam:title': new GLib.Variant('s', title),
         'xesam:artist': new GLib.Variant('as', [artist]),
         'xesam:album': new GLib.Variant('s', 'Mock Album'),
@@ -63,15 +75,46 @@ function getProperty(conn, sender, path, iface, prop) {
     }
     return {
         PlaybackStatus: new GLib.Variant('s', state.status),
+        LoopStatus: new GLib.Variant('s', state.loop),
+        Shuffle: flag(state.shuffle),
         Metadata: metadata(),
-        Position: new GLib.Variant('x', 0),
+        Position: new GLib.Variant('x', Math.round(state.position)),
         CanGoNext: flag(true), CanGoPrevious: flag(true), CanPlay: flag(true),
-        CanPause: flag(true), CanSeek: flag(false), CanControl: flag(true),
+        CanPause: flag(true), CanSeek: flag(true), CanControl: flag(true),
     }[prop];
 }
 
 
+function setPosition(posUs) {
+    state.position = Math.max(0, Math.min(TRACK_LENGTH_US, posUs));
+}
+
+
+function emitChange(props) {
+    const changed = {};
+    for (const prop of props)
+        changed[prop] = getProperty(null, null, PATH, PLAYER, prop);
+    state.conn?.emit_signal(null, PATH, 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
+        new GLib.Variant('(sa{sv}as)', [PLAYER, changed, []]));
+}
+
+
+function setProperty(conn, sender, path, iface, prop, value) {
+    if (iface !== PLAYER)
+        return false;
+    if (prop === 'Shuffle')
+        state.shuffle = value.unpack();
+    else if (prop === 'LoopStatus')
+        state.loop = value.unpack();
+    else
+        return false;
+    emitChange([prop]);
+    return true;
+}
+
+
 function methodCall(conn, sender, path, iface, method, params, invocation) {
+    let seeked = false;
     if (method === 'Play') {
         state.status = 'Playing';
     } else if (method === 'Pause') {
@@ -82,24 +125,42 @@ function methodCall(conn, sender, path, iface, method, params, invocation) {
         state.status = 'Stopped';
     } else if (method === 'Next') {
         state.track = (state.track + 1) % TRACKS.length;
+        state.position = 0;
     } else if (method === 'Previous') {
         state.track = (state.track - 1 + TRACKS.length) % TRACKS.length;
+        state.position = 0;
+    } else if (method === 'Seek') {
+        setPosition(state.position + params.deepUnpack()[0]);
+        seeked = true;
+    } else if (method === 'SetPosition') {
+        setPosition(params.deepUnpack()[1]);
+        seeked = true;
     }
     invocation.return_value(null);
-    if (iface === PLAYER) {
-        conn.emit_signal(null, PATH, 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
-            new GLib.Variant('(sa{sv}as)', [PLAYER, {
-                PlaybackStatus: getProperty(conn, null, PATH, PLAYER, 'PlaybackStatus'),
-                Metadata: metadata(),
-            }, []]));
+    if (seeked) {
+        conn.emit_signal(null, PATH, PLAYER, 'Seeked', new GLib.Variant('x', [Math.round(state.position)]));
+    } else if (iface === PLAYER) {
+        emitChange(['PlaybackStatus', 'Metadata']);
     }
 }
 
 
 function onBusAcquired(conn) {
+    state.conn = conn;
     for (const info of Gio.DBusNodeInfo.new_for_xml(XML).interfaces) {
-        conn.register_object(PATH, info, methodCall, getProperty, null);
+        conn.register_object(PATH, info, methodCall, getProperty, setProperty);
     }
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+        if (state.status === 'Playing') {
+            state.position += 1000000;
+            if (state.position >= TRACK_LENGTH_US) {
+                state.track = (state.track + 1) % TRACKS.length;
+                state.position = 0;
+                emitChange(['Metadata']);
+            }
+        }
+        return GLib.SOURCE_CONTINUE;
+    });
 }
 
 
