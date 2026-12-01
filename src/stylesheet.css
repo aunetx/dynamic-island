@@ -5,10 +5,8 @@
 .di-source { spacing: 6px; margin-bottom: 2px; }
 .di-source-icon { icon-size: 14px; }
 .di-source-label { color: #a1a1a6; font-size: 8.5pt; font-weight: bold; }
-.di-switch-hint { spacing: 6px; }
-.di-switch-arrow { icon-size: 12px; color: rgba(255,255,255,0.62); }
-.di-switch-icon { icon-size: 14px; }
-.di-switch-label { color: rgba(255,255,255,0.62); font-size: 8.5pt; font-weight: bold; }
+.di-switch-arrow { icon-size: 12px; color: rgba(255,255,255,0.55); }
+.di-switch-label { color: rgba(255,255,255,0.55); font-size: 8.5pt; font-weight: bold; }
 .di-btn { padding: 8px; border-radius: 999px; }
 .di-btn:hover { background-color: rgba(255,255,255,0.14); }
 .di-btn:active { background-color: rgba(255,255,255,0.25); }
