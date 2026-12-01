@@ -1,300 +1,356 @@
-# Turkish translation for dynamic-island.
+# Turkish translations for dynamic-island@aunetx.
+# Copyright (C) 2024 the dynamic-island authors
 # This file is distributed under the same license as the dynamic-island@aunetx package.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: dynamic-island@aunetx"
-"Report-Msgid-Bugs-To: https://github.com/aunetx/dynamic-island/issues"
-"POT-Creation-Date: "
-"PO-Revision-Date: "
-"Last-Translator: "
-"Language-Team: Turkish <https://github.com/aunetx/dynamic-island>"
-"Language: tr"
-"MIME-Version: 1.0"
-"Content-Type: text/plain; charset=UTF-8"
-"Content-Transfer-Encoding: 8bit"
-"Plural-Forms: nplurals=2; plural=(n > 1);"
+"Project-Id-Version: dynamic-island@aunetx\n"
+"Report-Msgid-Bugs-To: https://github.com/aunetx/dynamic-island/issues\n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: Turkish <https://github.com/aunetx/dynamic-island>\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/prefs/appearanceGroups.js:14
+msgid "Fully charged · %d%%"
+msgstr "Tam şarj oldu · %%%d"
+
+msgid "Charging · %d%%"
+msgstr "Şarj · %%%d"
+
+msgid "On battery · %d%%"
+msgstr "Pilde · %%%d"
+
+msgid "%s connected · %d%%"
+msgstr "%s bağlandı · %%%d"
+
+msgid "%s connected"
+msgstr "%s bağlandı"
+
+msgid "%s disconnected"
+msgstr "%s bağlantısı kesildi"
+
 msgid "Cover art"
 msgstr "Albüm kapağı"
 
-#: src/prefs/appearanceGroups.js:17
 msgid "Size"
 msgstr "Boyut"
 
-#: src/prefs/appearanceGroups.js:18
 msgid "Resting island, in pixels. Above 32 the island gets taller than the top bar"
 msgstr "Bekleme halindeki ada için piksel cinsinden. 32'nin üzerinde ada üst çubuktan uzun olur"
 
-#: src/prefs/appearanceGroups.js:26
 msgid "Expanded size"
 msgstr "Genişletilmiş boyut"
 
-#: src/prefs/appearanceGroups.js:27
 msgid "Details view, in pixels"
 msgstr "Ayrıntı görünümü için piksel cinsinden"
 
-#: src/prefs/appearanceGroups.js:37
-#: src/prefs/appearanceGroups.js:88
 msgid "Shape"
 msgstr "Şekil"
 
-#: src/prefs/appearanceGroups.js:39
 msgid "Auto (round, rounded when expanded)"
 msgstr "Otomatik (beklerken yuvarlak, genişleyince yuvarlatılmış)"
 
-#: src/prefs/appearanceGroups.js:40
 msgid "Circle"
 msgstr "Daire"
 
-#: src/prefs/appearanceGroups.js:41
 msgid "Rounded square"
 msgstr "Yuvarlatılmış kare"
 
-#: src/prefs/appearanceGroups.js:42
 msgid "Square"
 msgstr "Kare"
 
-#: src/prefs/appearanceGroups.js:48
 msgid "Frame"
 msgstr "Çerçeve"
 
-#: src/prefs/appearanceGroups.js:50
 msgid "None"
 msgstr "Yok"
 
-#: src/prefs/appearanceGroups.js:51
 msgid "Subtle"
 msgstr "İnce"
 
-#: src/prefs/appearanceGroups.js:52
 msgid "White"
 msgstr "Beyaz"
 
-#: src/prefs/appearanceGroups.js:53
 msgid "Visualizer color"
 msgstr "Görselleştirici rengi"
 
-#: src/prefs/appearanceGroups.js:58
 msgid "Show when resting"
 msgstr "Bekleme halinde göster"
 
-#: src/prefs/appearanceGroups.js:59
 msgid "Turn off for a narrower island"
 msgstr "Daha dar bir ada için kapatın"
 
-#: src/prefs/appearanceGroups.js:66
 msgid "Spin like a vinyl"
 msgstr "Plak gibi döndür"
 
-#: src/prefs/appearanceGroups.js:67
 msgid "Turns while playing, looks best with the circle shape"
 msgstr "Çalarken döner, en iyi daire şekliyle görünür"
 
-#: src/prefs/appearanceGroups.js:77
 msgid "Music visualizer"
 msgstr "Müzik görselleştirici"
 
-#: src/prefs/appearanceGroups.js:80
 msgid "Bars"
 msgstr "Çubuklar"
 
-#: src/prefs/appearanceGroups.js:81
 msgid "Spectrum"
 msgstr "Spektrum"
 
-#: src/prefs/appearanceGroups.js:82
 msgid "Segments"
 msgstr "Bölümler"
 
-#: src/prefs/appearanceGroups.js:83
 msgid "Solid"
 msgstr "Dolgulu"
 
-#: src/prefs/appearanceGroups.js:84
 msgid "Wave"
 msgstr "Dalga"
 
-#: src/prefs/appearanceGroups.js:85
 msgid "Ribbon"
 msgstr "Şerit"
 
-#: src/prefs/appearanceGroups.js:113
 msgid "Back to orange"
 msgstr "Turuncuya sıfırla"
 
-#: src/prefs/appearanceGroups.js:118
 msgid "Color"
 msgstr "Renk"
 
-#: src/prefs/generalGroups.js:6
+msgid "Show in island"
+msgstr "Adada göster"
+
+msgid "Take over system OSD (Volume & brightness)"
+msgstr "Sistem OSD'sini devral (Ses ve parlaklık)"
+
+msgid "Charger"
+msgstr "Şarj durumu"
+
+msgid "Screen recording"
+msgstr "Ekran kaydı"
+
+msgid "Bluetooth devices"
+msgstr "Bluetooth aygıtları"
+
+msgid "Download and copy progress"
+msgstr "İndirme ve kopyalama ilerlemesi"
+
+msgid "Show keyboard volume and brightness changes inside the island instead of Ubuntu's default pop-up; turn off to use the standard system OSD"
+msgstr "Klavyeden ses veya parlaklık değiştirildiğinde Ubuntu'nun standart kutusu yerine adada gösterir; kapatırsanız sistemin kendi OSD'si kullanılır"
+
 msgid "General"
 msgstr "Genel"
 
-#: src/prefs/generalGroups.js:9
 msgid "Always visible"
 msgstr "Her zaman görünür"
 
-#: src/prefs/generalGroups.js:10
-msgid "Keep the island on screen as an empty black pill when nothing is playing"
-msgstr "Müzik çalmazken adayı ekranda boş siyah bir hap olarak tutar"
+msgid "Keep the island on screen as a compact pill even when idle"
+msgstr "Boşta kaldığında da adayı ekranda kompakt bir hap olarak tutar"
 
-#: src/prefs/layoutGroups.js:19
+msgid "Empty black pill"
+msgstr "Sadece siyah hap"
+
+msgid "Clock (HH:MM)"
+msgstr "Saat (SS:DD)"
+
+msgid "Minimal icon"
+msgstr "Minimal ikon"
+
+msgid "Idle content"
+msgstr "Boşta görünüm"
+
+msgid "What to display inside the island when nothing is active"
+msgstr "Hiçbir şey aktif değilken adanın içinde ne gösterileceği"
+
+msgid "Custom idle icon"
+msgstr "Özel boşta ikonu"
+
+msgid "Use default icon"
+msgstr "Varsayılan ikona dön"
+
+msgid "Choose…"
+msgstr "Seç…"
+
+msgid "Images (SVG, PNG)"
+msgstr "Görseller (SVG, PNG)"
+
+msgid "Choose custom idle icon"
+msgstr "Özel boşta ikonu seç"
+
+msgid "Default icon (supports SVG and PNG)"
+msgstr "Varsayılan ikon (SVG ve PNG destekler)"
+
+msgid "Expanded idle panel"
+msgstr "Boşta geniş panel"
+
+msgid "Choose what appears when you hover or click the idle island"
+msgstr "Boşta duran adaya tıklayınca veya üzerine gelince gösterilecek öğeleri seçin"
+
+msgid "Clock and date"
+msgstr "Saat ve tarih"
+
+msgid "Minimal / custom icon"
+msgstr "Minimal / özel ikon"
+
+msgid "Battery status"
+msgstr "Pil durumu"
+
+msgid "Automatically hidden on desktops without a battery"
+msgstr "Pili olmayan masaüstü bilgisayarlarda otomatik gizlenir"
+
+msgid "Bluetooth summary"
+msgstr "Bluetooth özeti"
+
+msgid "Quick volume slider"
+msgstr "Hızlı ses kaydırıcısı"
+
 msgid "Position"
 msgstr "Konum"
 
-#: src/prefs/layoutGroups.js:22
 msgid "Top center"
 msgstr "Üst orta"
 
-#: src/prefs/layoutGroups.js:23
 msgid "Top left"
 msgstr "Üst sol"
 
-#: src/prefs/layoutGroups.js:24
 msgid "Top right"
 msgstr "Üst sağ"
 
-#: src/prefs/layoutGroups.js:25
 msgid "Bottom center"
 msgstr "Alt orta"
 
-#: src/prefs/layoutGroups.js:26
 msgid "Bottom left"
 msgstr "Alt sol"
 
-#: src/prefs/layoutGroups.js:27
 msgid "Bottom right"
 msgstr "Alt sağ"
 
-#: src/prefs/layoutGroups.js:28
 msgid "Top bar, left (after Activities)"
 msgstr "Üst çubuk, sol (Etkinlikler'den sonra)"
 
-#: src/prefs/layoutGroups.js:29
 msgid "Top bar, left of clock"
 msgstr "Üst çubuk, saatin solu"
 
-#: src/prefs/layoutGroups.js:30
 msgid "Top bar, right of clock"
 msgstr "Üst çubuk, saatin sağı"
 
-#: src/prefs/layoutGroups.js:31
 msgid "Top bar, right (before system menu)"
 msgstr "Üst çubuk, sağ (sistem menüsünden önce)"
 
-#: src/prefs/layoutGroups.js:32
 msgid "Top bar, around the clock (like the iPhone notch)"
 msgstr "Üst çubuk, saatin etrafı (iPhone çentiği gibi)"
 
-#: src/prefs/layoutGroups.js:35
 msgid "Location"
 msgstr "Yerleşim"
 
-#: src/prefs/layoutGroups.js:42
 msgid "Distance from edge"
 msgstr "Kenardan uzaklık"
 
-#: src/prefs/layoutGroups.js:43
 msgid "Pixels, not used in the top bar"
 msgstr "Piksel cinsinden, üst çubukta kullanılmaz"
 
-#: src/prefs/layoutGroups.js:50
 msgid "Width"
 msgstr "Genişlik"
 
-#: src/prefs/layoutGroups.js:51
 msgid "Minimum width in pixels, 0 fits the content, below 0 makes the resting island tighter"
 msgstr "Piksel cinsinden minimum genişlik; 0 içeriğe uyarlar, 0'ın altı bekleme halindeki adayı daraltır"
 
-#: src/prefs/layoutGroups.js:58
 msgid "Max text width"
 msgstr "Maksimum metin genişliği"
 
-#: src/prefs/layoutGroups.js:59
 msgid "Longer titles are cut with an ellipsis, lower makes the island narrower"
 msgstr "Daha uzun başlıklar üç nokta ile kısaltılır, düşük değer adayı daraltır"
 
-#: src/prefs/layoutGroups.js:66
 msgid "Hover"
 msgstr "Üzerine gelince"
 
-#: src/prefs/layoutGroups.js:67
 msgid "Click"
 msgstr "Tıklayınca"
 
-#: src/prefs/layoutGroups.js:68
 msgid "Hover or click"
 msgstr "Üzerine gelince veya tıklayınca"
 
-#: src/prefs/layoutGroups.js:71
 msgid "Open details on"
 msgstr "Ayrıntıları açma yöntemi"
 
-#: src/prefs/layoutGroups.js:72
 msgid "With click, a second click opens the player"
 msgstr "Tıklama modunda ikinci tıklama oynatıcıyı açar"
 
-#: src/prefs/layoutGroups.js:90
-msgid "Reset to defaults"
-msgstr "Varsayılan ayarlara sıfırla"
+msgid "Dodge return delay (seconds)"
+msgstr "Kenara çekme geri dönüş süresi (sn)"
 
-#: src/prefs/layoutGroups.js:91
-msgid "Restore all settings to their original default values"
-msgstr "Tüm ayarları başlangıçtaki varsayılan değerlerine döndürür"
+msgid "Drag the island aside anytime; it silently slides back after this delay (click once to return immediately)"
+msgstr "Adayı dilediğiniz an kenara çekebilirsiniz; süre dolunca sessizce yerine döner (tek tıklama anında geri getirir)"
 
-#: src/prefs/layoutGroups.js:95
-#: src/prefs/layoutGroups.js:105
-msgid "Reset"
-msgstr "Sıfırla"
+msgid "Custom permanent position"
+msgstr "Kalıcı özel konum"
 
-#: src/prefs/layoutGroups.js:101
-msgid "Reset all settings?"
-msgstr "Tüm ayarlar sıfırlansın mı?"
+msgid "Reset Position"
+msgstr "Konumu Sıfırla"
 
-#: src/prefs/layoutGroups.js:102
-msgid "All Dynamic Island preferences will be restored to their default values."
-msgstr "Tüm Dynamic Island tercihleri varsayılan değerlerine döndürülecektir."
-
-#: src/prefs/layoutGroups.js:104
 msgid "Cancel"
 msgstr "İptal"
 
-#: src/ui/mediaView.js:73
-msgid "Previous track"
-msgstr "Önceki parça"
+msgid "Set Position on Screen"
+msgstr "Konumu Ekranda Seç"
 
-#: src/ui/mediaView.js:74
-#: src/ui/mediaView.js:88
-msgid "Pause"
-msgstr "Duraklat"
+msgid "Reset to defaults"
+msgstr "Varsayılan ayarlara sıfırla"
 
-#: src/ui/mediaView.js:74
-#: src/ui/mediaView.js:88
-msgid "Play"
-msgstr "Oynat"
+msgid "Restore all settings to their original default values"
+msgstr "Tüm ayarları başlangıçtaki varsayılan değerlerine döndürür"
 
-#: src/ui/mediaView.js:75
-msgid "Next track"
-msgstr "Sonraki parça"
+msgid "Reset"
+msgstr "Sıfırla"
 
-#: src/ui/volumeControl.js:106
-#: src/ui/volumeControl.js:138
-#: src/ui/volumeControl.js:198
+msgid "Reset all settings?"
+msgstr "Tüm ayarlar sıfırlansın mı?"
+
+msgid "All Dynamic Island preferences will be restored to their default values."
+msgstr "Tüm Dynamic Island tercihleri varsayılan değerlerine döndürülecektir."
+
 msgid "%d%%"
 msgstr "%%%d"
 
-#: src/ui/volumeControl.js:136
-#: src/ui/volumeControl.js:199
-msgid "Mute"
-msgstr "Sesi kapat"
+msgid "Stop screen recording"
+msgstr "Ekran kaydını durdur"
 
-#: src/ui/volumeControl.js:136
-#: src/ui/volumeControl.js:199
+msgid "Drag to place"
+msgstr "Konumlandırmak için sürükleyin"
+
+msgid "%s · %d%%"
+msgstr "%s · %%%d"
+
+msgid "%s +%d"
+msgstr "%s +%d"
+
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+msgid "Bluetooth off"
+msgstr "Bluetooth kapalı"
+
+msgid "%A, %d %B"
+msgstr ""
+
+msgid "Previous track"
+msgstr "Önceki parça"
+
+msgid "Pause"
+msgstr "Duraklat"
+
+msgid "Play"
+msgstr "Oynat"
+
+msgid "Next track"
+msgstr "Sonraki parça"
+
 msgid "Unmute"
 msgstr "Sesi aç"
 
-#: src/ui/volumeControl.js:137
+msgid "Mute"
+msgstr "Sesi kapat"
+
 msgid "Volume"
 msgstr "Ses düzeyi"
