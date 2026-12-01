@@ -2,8 +2,8 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import { t } from '../i18n.js';
 import { loadIcon } from './layout.js';
 
 export class VolumeControl {
@@ -103,7 +103,7 @@ export class VolumeControl {
             style_class: 'di-vol-percent',
             y_align: Clutter.ActorAlign.CENTER,
             x_align: Clutter.ActorAlign.END,
-            text: t('island.volume.percent', { percent: 0 }),
+            text: _('%d%%').format(0),
         });
 
         this.actor.add_child(this._volMuteBtn);
@@ -133,9 +133,9 @@ export class VolumeControl {
         if (this._destroyed)
             return;
         const pct = this._volMuted ? 0 : Math.round(this._volLevel * 100);
-        this._volMuteBtn.accessible_name = t(pct === 0 ? 'island.volume.unmute' : 'island.volume.mute');
-        this._volHitArea.accessible_name = t('island.volume.slider');
-        this._volPercentLabel.text = t('island.volume.percent', { percent: pct });
+        this._volMuteBtn.accessible_name = _(pct === 0 ? 'Unmute' : 'Mute');
+        this._volHitArea.accessible_name = _('Volume');
+        this._volPercentLabel.text = _('%d%%').format(pct);
     }
 
     scheduleFillSync() {
@@ -195,8 +195,8 @@ export class VolumeControl {
         if (this._destroyed)
             return;
         const pct = this._volMuted ? 0 : Math.round(this._volLevel * 100);
-        this._volPercentLabel.text = t('island.volume.percent', { percent: pct });
-        this._volMuteBtn.accessible_name = t(pct === 0 ? 'island.volume.unmute' : 'island.volume.mute');
+        this._volPercentLabel.text = _('%d%%').format(pct);
+        this._volMuteBtn.accessible_name = _(pct === 0 ? 'Unmute' : 'Mute');
         const nextIcon = pct === 0 ? 'volume-x' : pct <= 35 ? 'volume-1' : 'volume-2';
         if (nextIcon !== this._volIconName) {
             this._volIconName = nextIcon;

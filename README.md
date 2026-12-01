@@ -10,7 +10,6 @@ This is Yassine Mathlouthi's GNOME 50 fork of [Dynamic Island by basskibo / Boja
 
 ![Compact music island with cover art, track title, and visualizer](docs/screenshots/compact-island.png)
 
-<<<<<<< HEAD
 Supports GNOME Shell 46–50.
 
 ## What's New & Features
@@ -30,11 +29,8 @@ Supports GNOME Shell 46–50.
 - **Temporary Dodge & Custom Permanent Position:**
   - Drag the island aside anytime when you need to click behind it; it stays quietly out of the way for a configurable duration (`dodge-duration`) before sliding back (or click once to return immediately).
   - Use **Set Position on Screen** / **Reset Position** in Preferences to anchor a permanent custom home spot on screen (temporary dodge still returns to your saved spot).
-- **Preferences & Multi-Language Support:** Modular JSON localization (`locales/en.json`, `locales/tr.json`) with automatic system detection and instant switching, full non-ellipsized dropdown labels, and a **Reset to defaults** option.
+- **Preferences:** Full preferences window with live system language detection, full non-ellipsized dropdown labels, and a **Reset to defaults** option.
 - **GNOME 50 & Wayland Stability:** Smooth morph and entrance animations without opacity flicker, allocation-safe repositioning, pointer-grab-safe dragging on Clutter 18, and reliable auto-collapse when moving the cursor over Wayland application windows.
-=======
-### Expanded dashboard
->>>>>>> refs/remotes/origin/main
 
 ![Expanded black notch dashboard with playback controls, calendar, and account photo](docs/screenshots/expanded-dashboard.png)
 
@@ -117,45 +113,29 @@ glib-compile-schemas --strict schemas/
 gnome-extensions install --force dynamic-island@bjagetic.shell-extension.zip
 ```
 
-<<<<<<< HEAD
 ## Languages & Translations
 
-Dynamic Island supports automatic system language detection as well as instant language switching from the extension preferences (**General → Language**).
+Dynamic Island uses standard Gettext and follows the language of the session automatically.
 
 Currently included languages:
 
-- **English** (`locales/en.json`)
-- **Turkish / Türkçe** (`locales/tr.json`)
+- **English** (source strings)
+- **Turkish / Türkçe** (`po/tr.po`)
 
-Translations live as standalone JSON files inside the `locales/` directory. To add a new language:
+Translations live as standard PO files inside the `po/` directory, with `po/dynamic-island@bjagetic.pot` as the template. To add a new language:
 
-1. Copy `locales/en.json` to `locales/<code>.json` using the lowercase ISO 639-1 language code (e.g. `locales/de.json`, `locales/fr.json`, or regional `locales/pt_br.json`).
-2. Update `_meta.code` and `_meta.name` with the language code and its native name (e.g. `"Deutsch"`, `"Français"`).
-3. Translate all string values while keeping `{placeholder}` tokens such as `{percent}` and `{name}` intact. Missing keys automatically fall back to `locales/en.json`.
-4. Rebuild the package with `./pack.sh` — any new `.json` file in `locales/` is automatically discovered by `i18n.js` and shown in the Language selector.
+1. Copy `po/dynamic-island@bjagetic.pot` to `po/<code>.po` using the lowercase ISO 639-1 language code (e.g. `po/de.po`, `po/fr.po`, or regional `po/pt_BR.po`).
+2. Fill in the header (`Language`, `Plural-Forms`, …) and translate the `msgstr` values, keeping format specifiers such as `%s` and `%d` intact.
+3. Rebuild the package with `make pack` — every `po/*.po` file is compiled and bundled in `locale/` automatically.
+
+To refresh the template and merge it into the existing translations after changing source strings, run:
+
+```bash
+make pot
+```
 
 ## Contributors
 
 - **[@basskibo](https://github.com/basskibo)** — Original Dynamic Island for GNOME extension, core MPRIS/OSD architecture, visualizers, and animations.
 - **Enes ([@droithim](https://github.com/droithim))** — Always-visible & idle modes, interactive expanded idle panel, Apple-inspired minimalist volume control, OSD takeover toggle, temporary dodge & custom permanent positioning, modular multi-language i18n (including Turkish), and GNOME 50 / Wayland stability fixes.
 
-=======
-On Wayland, log out and back in to load changed JavaScript reliably. Preferences changes apply without a logout.
-
-### Disable or uninstall
-
-```bash
-gnome-extensions disable dynamic-island@bjagetic
-gnome-extensions uninstall dynamic-island@bjagetic
-```
-
-## Caffeine integration
-
-When [Caffeine](https://github.com/eonpatapon/gnome-shell-extension-caffeine) is installed, **Only manual Caffeine feedback** suppresses automatic enabled/disabled messages (for example on leaving fullscreen), while retaining status feedback for manual pointer, key, or touch toggles outside fullscreen. Caffeine's actual keep-awake state, fullscreen/media/app automation, settings, and installed files are not modified. Turning this option off or disabling Dynamic Island restores Caffeine's normal feedback. The integration was checked against Caffeine 61; unsupported versions are left untouched.
-
-## Credits and licensing
-
-Original extension: [basskibo/linux_dynamic_island](https://github.com/basskibo/linux_dynamic_island), by Bojan Jagetic and upstream contributors. GNOME 50 dashboard, auto-hide, cover launcher, and animation changes are maintained in this fork by [Yassine Mathlouthi](https://github.com/yassine-mathlouthi).
-
-The upstream checkout did not include a project-level license when this fork was prepared. This fork does not add or imply a license for upstream code; clarify permissions with the original author before further redistribution or reuse. Third-party assets shown in screenshots belong to their respective owners.
->>>>>>> refs/remotes/origin/main

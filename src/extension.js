@@ -1,6 +1,5 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {initI18n, destroyI18n} from './i18n.js';
 import {Island} from './island.js';
 import {BatterySource} from './battery.js';
 import {BluetoothSource} from './bluetooth.js';
@@ -14,7 +13,6 @@ const SOURCES = [MediaSource, OsdSource, BatterySource, RecordingSource, Bluetoo
 export default class DynamicIslandExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
-        initI18n(this._settings);
         this._island = new Island(this._settings);
         this._sources = [];
         try {
@@ -31,7 +29,6 @@ export default class DynamicIslandExtension extends Extension {
         this._sources = null;
         this._island?.destroy();
         this._island = null;
-        destroyI18n();
         this._settings = null;
     }
 }

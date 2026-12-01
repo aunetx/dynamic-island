@@ -1,8 +1,7 @@
 import Gio from 'gi://Gio';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-
-import { t } from '../i18n.js';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 export const BAR_W = 170;
 export const ART_MAX_BYTES = 10 * 1024 * 1024;
@@ -83,9 +82,5 @@ export const loadIcon = name => new Gio.FileIcon({ file: ICONS.get_child(`${name
 export const toGicon = icon => typeof icon === 'string' ? new Gio.ThemedIcon({ name: icon }) : icon;
 
 export function formatLocalizedDate(dt) {
-    const weekdays = t('date.weekdays').split(',');
-    const months = t('date.months').split(',');
-    const weekday = weekdays[dt.get_day_of_week() % 7] ?? '';
-    const month = months[dt.get_month() - 1] ?? '';
-    return t('date.format', { weekday, day: dt.get_day_of_month(), month });
+    return dt.format(_('%A, %d %B'));
 }

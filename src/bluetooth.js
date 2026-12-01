@@ -1,7 +1,6 @@
 import Gio from 'gi://Gio';
 import GnomeBluetooth from 'gi://GnomeBluetooth';
-
-import {t} from './i18n.js';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const BLUE = '#0a84ff';
 
@@ -76,9 +75,9 @@ export class BluetoothSource {
         const hasBattery = device.connected && device.battery_percentage > 0;
         const text = device.connected
             ? hasBattery
-                ? t('bluetooth.connectedBattery', {name: device.alias, percent: Math.round(device.battery_percentage)})
-                : t('bluetooth.connected', {name: device.alias})
-            : t('bluetooth.disconnected', {name: device.alias});
+                ? _('%s connected · %d%%').format(device.alias, Math.round(device.battery_percentage))
+                : _('%s connected').format(device.alias)
+            : _('%s disconnected').format(device.alias);
         // Device-specific icon (headphones, mouse...) when the theme has one
         const icon = Gio.ThemedIcon.new_from_names([`${device.icon}-symbolic`, 'bluetooth-active-symbolic']);
         this._island.toast(icon, text, {color: BLUE});

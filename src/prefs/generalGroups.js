@@ -3,40 +3,31 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
-import { getLanguageChoices, t } from '../i18n.js';
+import { gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
 import { createComboRow } from './widgets.js';
 
 const IDLE_CONTENT_KEYS = ['empty', 'clock', 'icon'];
 
 export function buildGeneralGroup(window, settings, pageSignalIds) {
-    const general = new Adw.PreferencesGroup({ title: t('prefs.general.title') });
-
-    const languages = getLanguageChoices();
-    const currentLang = settings.get_string('language');
-    const languageRow = createComboRow({
-        title: t('prefs.language.title'),
-        subtitle: t('prefs.language.subtitle'),
-        choices: languages,
-        selectedKey: currentLang,
-        onChange: code => {
-            if (code !== settings.get_string('language'))
-                settings.set_string('language', code);
-        },
-    });
-    general.add(languageRow);
+    const general = new Adw.PreferencesGroup({ title: _('General') });
 
     const alwaysVisible = new Adw.SwitchRow({
-        title: t('prefs.alwaysVisible.title'),
-        subtitle: t('prefs.alwaysVisible.subtitle'),
+        title: _('Always visible'),
+        subtitle: _('Keep the island on screen as a compact pill even when idle'),
         use_markup: false,
     });
     settings.bind('always-visible', alwaysVisible, 'active', Gio.SettingsBindFlags.DEFAULT);
     general.add(alwaysVisible);
 
-    const idleContentOptions = IDLE_CONTENT_KEYS.map(key => [key, t(`prefs.idleContent.${key}`)]);
+    const idleContentOptions = IDLE_CONTENT_KEYS.map(key => [key, {
+        empty: _('Empty black pill'),
+        clock: _('Clock (HH:MM)'),
+        icon: _('Minimal icon'),
+    }[key]]);
     const idleContentRow = createComboRow({
-        title: t('prefs.idleContent.title'),
-        subtitle: t('prefs.idleContent.subtitle'),
+        title: _('Idle content'),
+        subtitle: _('What to display inside the island when nothing is active'),
         choices: idleContentOptions,
         selectedKey: settings.get_string('idle-content'),
         onChange: code => settings.set_string('idle-content', code),
@@ -45,7 +36,7 @@ export function buildGeneralGroup(window, settings, pageSignalIds) {
     general.add(idleContentRow);
 
     const idleIconRow = new Adw.ActionRow({
-        title: t('prefs.idleIcon.title'),
+        title: _('Custom idle icon'),
         use_markup: false,
     });
     const idleIconPreview = new Gtk.Image({
@@ -54,18 +45,18 @@ export function buildGeneralGroup(window, settings, pageSignalIds) {
     });
     const idleIconReset = new Gtk.Button({
         icon_name: 'edit-undo-symbolic',
-        tooltip_text: t('prefs.idleIcon.resetTooltip'),
+        tooltip_text: _('Use default icon'),
         valign: Gtk.Align.CENTER,
         css_classes: ['flat'],
     });
     idleIconReset.connect('clicked', () => settings.reset('idle-icon-path'));
     const idleIconChoose = new Gtk.Button({
-        label: t('prefs.idleIcon.choose'),
+        label: _('Choose…'),
         valign: Gtk.Align.CENTER,
     });
     idleIconChoose.connect('clicked', () => {
         const filter = new Gtk.FileFilter();
-        filter.set_name(t('prefs.idleIcon.filterName'));
+        filter.set_name(_('Images (SVG, PNG)'));
         filter.add_mime_type('image/svg+xml');
         filter.add_mime_type('image/png');
         filter.add_pattern('*.svg');
@@ -73,7 +64,7 @@ export function buildGeneralGroup(window, settings, pageSignalIds) {
         const filters = new Gio.ListStore({ item_type: Gtk.FileFilter });
         filters.append(filter);
         const dialog = new Gtk.FileDialog({
-            title: t('prefs.idleIcon.dialogTitle'),
+            title: _('Choose custom idle icon'),
             filters,
             default_filter: filter,
         });
@@ -94,7 +85,7 @@ export function buildGeneralGroup(window, settings, pageSignalIds) {
         const path = settings.get_string('idle-icon-path');
         const file = path ? Gio.File.new_for_path(path) : null;
         const valid = !!file && file.query_exists(null);
-        idleIconRow.subtitle = valid ? GLib.path_get_basename(path) : t('prefs.idleIcon.subtitleDefault');
+        idleIconRow.subtitle = valid ? GLib.path_get_basename(path) : _('Default icon (supports SVG and PNG)');
         idleIconReset.visible = !!path;
         if (valid)
             idleIconPreview.set_from_gicon(new Gio.FileIcon({ file }));
@@ -123,15 +114,15 @@ export function buildGeneralGroup(window, settings, pageSignalIds) {
 
 export function buildIdlePanelGroup(settings) {
     const idlePanelGroup = new Adw.PreferencesGroup({
-        title: t('prefs.idlePanel.title'),
-        description: t('prefs.idlePanel.description'),
+        title: _('Expanded idle panel'),
+        description: _('Choose what appears when you hover or click the idle island'),
     });
     const idlePanelItems = [
-        ['idle-expand-clock', t('prefs.idlePanel.clock'), null],
-        ['idle-expand-icon', t('prefs.idlePanel.icon'), null],
-        ['idle-expand-battery', t('prefs.idlePanel.battery'), t('prefs.idlePanel.batterySubtitle')],
-        ['idle-expand-bluetooth', t('prefs.idlePanel.bluetooth'), null],
-        ['idle-expand-volume', t('prefs.idlePanel.volume'), null],
+        ['idle-expand-clock', _('Clock and date'), null],
+        ['idle-expand-icon', _('Minimal / custom icon'), null],
+        ['idle-expand-battery', _('Battery status'), _('Automatically hidden on desktops without a battery')],
+        ['idle-expand-bluetooth', _('Bluetooth summary'), null],
+        ['idle-expand-volume', _('Quick volume slider'), null],
     ];
     for (const [key, title, subtitle] of idlePanelItems) {
         const props = subtitle ? { title, subtitle, use_markup: false } : { title, use_markup: false };

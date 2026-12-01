@@ -1,7 +1,6 @@
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-
-import {t, onLanguageChanged} from './i18n.js';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const RED = '#ff453a';
 
@@ -16,10 +15,6 @@ export class RecordingSource {
         this._start = 0;
         Main.screenshotUI.connectObject('notify::screencast-in-progress', () => this._sync(), this);
         settings.connectObject('changed::show-recording', () => this._sync(), this);
-        this._unsubscribeI18n = onLanguageChanged(() => {
-            if (this._tickId)
-                this._renderIndicator();
-        });
         // Enable also runs on unlock, possibly in the middle of a recording
         this._sync();
     }
@@ -27,8 +22,6 @@ export class RecordingSource {
     destroy() {
         Main.screenshotUI.disconnectObject(this);
         this._settings.disconnectObject(this);
-        this._unsubscribeI18n?.();
-        this._unsubscribeI18n = null;
         this._stopTick();
         this._island = null;
         this._settings = null;
@@ -45,7 +38,7 @@ export class RecordingSource {
             icon: 'media-record-symbolic',
             color: RED,
             text: formatDuration(Math.floor((GLib.get_monotonic_time() - this._start) / 1e6)),
-            accessibleName: t('recording.stop'),
+            accessibleName: _('Stop screen recording'),
             onClick: () => Main.screenshotUI.stopScreencast(),
         });
         return GLib.SOURCE_CONTINUE;

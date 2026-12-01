@@ -1,0 +1,482 @@
+# GNOME Shell extension template.
+# Copyright (C) 2024 the dynamic-island authors
+# This file is distributed under the same license as the dynamic-island@bjagetic package.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: dynamic-island@bjagetic\n"
+"Report-Msgid-Bugs-To: https://github.com/aunetx/dynamic-island/issues\n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/battery.js:96
+msgid "Fully charged · %d%%"
+msgstr ""
+
+#: src/battery.js:98
+#: src/ui/idlePanel.js:230
+msgid "Charging · %d%%"
+msgstr ""
+
+#: src/battery.js:98
+msgid "On battery · %d%%"
+msgstr ""
+
+#: src/bluetooth.js:78
+msgid "%s connected · %d%%"
+msgstr ""
+
+#: src/bluetooth.js:79
+msgid "%s connected"
+msgstr ""
+
+#: src/bluetooth.js:80
+msgid "%s disconnected"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:15
+msgid "Cover art"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:18
+msgid "Size"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:19
+msgid "Resting island, in pixels. Above 32 the island gets taller than the top bar"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:27
+msgid "Expanded size"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:28
+msgid "Details view, in pixels"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:38
+#: src/prefs/appearanceGroups.js:89
+msgid "Shape"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:40
+msgid "Auto (round, rounded when expanded)"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:41
+msgid "Circle"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:42
+msgid "Rounded square"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:43
+msgid "Square"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:49
+msgid "Frame"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:51
+msgid "None"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:52
+msgid "Subtle"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:53
+msgid "White"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:54
+msgid "Visualizer color"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:59
+msgid "Show when resting"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:60
+msgid "Turn off for a narrower island"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:67
+msgid "Spin like a vinyl"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:68
+msgid "Turns while playing, looks best with the circle shape"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:78
+msgid "Music visualizer"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:81
+msgid "Bars"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:82
+msgid "Spectrum"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:83
+msgid "Segments"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:84
+msgid "Solid"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:85
+msgid "Wave"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:86
+msgid "Ribbon"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:114
+msgid "Back to orange"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:119
+msgid "Color"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:128
+msgid "Show in island"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:131
+msgid "Take over system OSD (Volume & brightness)"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:132
+msgid "Charger"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:133
+msgid "Screen recording"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:134
+msgid "Bluetooth devices"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:135
+msgid "Download and copy progress"
+msgstr ""
+
+#: src/prefs/appearanceGroups.js:138
+msgid "Show keyboard volume and brightness changes inside the island instead of Ubuntu's default pop-up; turn off to use the standard system OSD"
+msgstr ""
+
+#: src/prefs/generalGroups.js:13
+msgid "General"
+msgstr ""
+
+#: src/prefs/generalGroups.js:16
+msgid "Always visible"
+msgstr ""
+
+#: src/prefs/generalGroups.js:17
+msgid "Keep the island on screen as a compact pill even when idle"
+msgstr ""
+
+#: src/prefs/generalGroups.js:24
+msgid "Empty black pill"
+msgstr ""
+
+#: src/prefs/generalGroups.js:25
+msgid "Clock (HH:MM)"
+msgstr ""
+
+#: src/prefs/generalGroups.js:26
+msgid "Minimal icon"
+msgstr ""
+
+#: src/prefs/generalGroups.js:29
+msgid "Idle content"
+msgstr ""
+
+#: src/prefs/generalGroups.js:30
+msgid "What to display inside the island when nothing is active"
+msgstr ""
+
+#: src/prefs/generalGroups.js:39
+msgid "Custom idle icon"
+msgstr ""
+
+#: src/prefs/generalGroups.js:48
+msgid "Use default icon"
+msgstr ""
+
+#: src/prefs/generalGroups.js:54
+msgid "Choose…"
+msgstr ""
+
+#: src/prefs/generalGroups.js:59
+msgid "Images (SVG, PNG)"
+msgstr ""
+
+#: src/prefs/generalGroups.js:67
+msgid "Choose custom idle icon"
+msgstr ""
+
+#: src/prefs/generalGroups.js:88
+msgid "Default icon (supports SVG and PNG)"
+msgstr ""
+
+#: src/prefs/generalGroups.js:117
+msgid "Expanded idle panel"
+msgstr ""
+
+#: src/prefs/generalGroups.js:118
+msgid "Choose what appears when you hover or click the idle island"
+msgstr ""
+
+#: src/prefs/generalGroups.js:121
+msgid "Clock and date"
+msgstr ""
+
+#: src/prefs/generalGroups.js:122
+msgid "Minimal / custom icon"
+msgstr ""
+
+#: src/prefs/generalGroups.js:123
+msgid "Battery status"
+msgstr ""
+
+#: src/prefs/generalGroups.js:123
+msgid "Automatically hidden on desktops without a battery"
+msgstr ""
+
+#: src/prefs/generalGroups.js:124
+msgid "Bluetooth summary"
+msgstr ""
+
+#: src/prefs/generalGroups.js:125
+msgid "Quick volume slider"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:19
+msgid "Position"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:22
+msgid "Top center"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:23
+msgid "Top left"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:24
+msgid "Top right"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:25
+msgid "Bottom center"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:26
+msgid "Bottom left"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:27
+msgid "Bottom right"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:28
+msgid "Top bar, left (after Activities)"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:29
+msgid "Top bar, left of clock"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:30
+msgid "Top bar, right of clock"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:31
+msgid "Top bar, right (before system menu)"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:32
+msgid "Top bar, around the clock (like the iPhone notch)"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:35
+msgid "Location"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:42
+msgid "Distance from edge"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:43
+msgid "Pixels, not used in the top bar"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:50
+msgid "Width"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:51
+msgid "Minimum width in pixels, 0 fits the content, below 0 makes the resting island tighter"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:58
+msgid "Max text width"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:59
+msgid "Longer titles are cut with an ellipsis, lower makes the island narrower"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:66
+msgid "Hover"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:67
+msgid "Click"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:68
+msgid "Hover or click"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:71
+msgid "Open details on"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:72
+msgid "With click, a second click opens the player"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:85
+msgid "Dodge return delay (seconds)"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:86
+msgid "Drag the island aside anytime; it silently slides back after this delay (click once to return immediately)"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:94
+msgid "Custom permanent position"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:104
+msgid "Reset Position"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:123
+#: src/prefs/layoutGroups.js:159
+msgid "Cancel"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:123
+msgid "Set Position on Screen"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:145
+msgid "Reset to defaults"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:146
+msgid "Restore all settings to their original default values"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:150
+#: src/prefs/layoutGroups.js:160
+msgid "Reset"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:156
+msgid "Reset all settings?"
+msgstr ""
+
+#: src/prefs/layoutGroups.js:157
+msgid "All Dynamic Island preferences will be restored to their default values."
+msgstr ""
+
+#: src/progress.js:46
+#: src/ui/idlePanel.js:230
+#: src/ui/volumeControl.js:106
+#: src/ui/volumeControl.js:138
+#: src/ui/volumeControl.js:198
+msgid "%d%%"
+msgstr ""
+
+#: src/recording.js:41
+msgid "Stop screen recording"
+msgstr ""
+
+#: src/ui/dragController.js:66
+msgid "Drag to place"
+msgstr ""
+
+#: src/ui/idlePanel.js:244
+msgid "%s · %d%%"
+msgstr ""
+
+#: src/ui/idlePanel.js:247
+msgid "%s +%d"
+msgstr ""
+
+#: src/ui/idlePanel.js:254
+msgid "Not connected"
+msgstr ""
+
+#: src/ui/idlePanel.js:254
+msgid "Bluetooth off"
+msgstr ""
+
+#: src/ui/layout.js:85
+msgid "%A, %d %B"
+msgstr ""
+
+#: src/ui/mediaView.js:73
+msgid "Previous track"
+msgstr ""
+
+#: src/ui/mediaView.js:74
+#: src/ui/mediaView.js:88
+msgid "Pause"
+msgstr ""
+
+#: src/ui/mediaView.js:74
+#: src/ui/mediaView.js:88
+msgid "Play"
+msgstr ""
+
+#: src/ui/mediaView.js:75
+msgid "Next track"
+msgstr ""
+
+#: src/ui/volumeControl.js:136
+#: src/ui/volumeControl.js:199
+msgid "Unmute"
+msgstr ""
+
+#: src/ui/volumeControl.js:136
+#: src/ui/volumeControl.js:199
+msgid "Mute"
+msgstr ""
+
+#: src/ui/volumeControl.js:137
+msgid "Volume"
+msgstr ""

@@ -1,7 +1,6 @@
 import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
-
-import {t, onLanguageChanged} from './i18n.js';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 // App URIs come from any client on the bus
 const MAX_ENTRIES = 16;
@@ -29,34 +28,22 @@ export class ProgressSource {
             if (!settings.get_boolean('show-progress'))
                 this._clear(() => true);
         }, this);
-        this._unsubscribeI18n = onLanguageChanged(() => this._refreshAll());
     }
 
     destroy() {
         Gio.DBus.session.signal_unsubscribe(this._subscription);
         Gio.DBus.session.signal_unsubscribe(this._ownerSubscription);
         this._settings.disconnectObject(this);
-        this._unsubscribeI18n?.();
-        this._unsubscribeI18n = null;
         this._progress = null;
         this._island = null;
         this._settings = null;
-    }
-
-    _refreshAll() {
-        if (!this._progress || !this._settings.get_boolean('show-progress'))
-            return;
-        for (const [appUri, state] of this._progress) {
-            if (state.visible)
-                this._renderIndicator(appUri, state);
-        }
     }
 
     _renderIndicator(appUri, state) {
         const app = Shell.AppSystem.get_default().lookup_app(appUri.replace('application://', ''));
         this._island.setIndicator(`progress:${appUri}`, {
             icon: app?.get_icon() ?? 'folder-download-symbolic',
-            text: t('progress.percent', {percent: Math.round(state.value * 100)}),
+            text: _('%d%%').format(Math.round(state.value * 100)),
         });
     }
 

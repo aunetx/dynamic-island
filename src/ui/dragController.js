@@ -2,8 +2,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-
-import { t } from '../i18n.js';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 export class DragController {
     constructor(island, settings, grabActor, callbacks) {
@@ -64,7 +63,7 @@ export class DragController {
     updateLabel() {
         if (this._destroyed)
             return;
-        this._posHintLabel.text = t('island.positioning.hint');
+        this._posHintLabel.text = _('Drag to place');
     }
 
     begin(event) {
