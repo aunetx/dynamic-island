@@ -4,12 +4,12 @@ import Graphene from 'gi://Graphene';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import { HoverController } from './ui/hoverController.js';
-import { buildLayouts, easeOutExpo, lerp } from './ui/layout.js';
-import { MediaView } from './ui/mediaView.js';
-import { Positioner } from './ui/positioner.js';
-import { Visualizer } from './ui/visualizer.js';
-import { VolumeControl } from './ui/volumeControl.js';
+import { HoverController } from './hoverController.js';
+import { buildLayouts, easeOutExpo, lerp } from './layout.js';
+import { MediaView } from '../media/mediaView.js';
+import { Positioner } from './positioner.js';
+import { Visualizer } from '../media/visualizer.js';
+import { VolumeControl } from '../media/volumeControl.js';
 
 const EQ_MAX_HEIGHT = 18;
 

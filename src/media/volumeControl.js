@@ -4,7 +4,7 @@ import St from 'gi://St';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import { loadIcon } from './layout.js';
+import { loadIcon } from '../island/layout.js';
 import { Slider } from './slider.js';
 
 export class VolumeControl {

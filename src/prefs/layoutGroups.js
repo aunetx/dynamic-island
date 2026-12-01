@@ -52,7 +52,6 @@ export function buildSizeGroup(settings) {
     const expandOptions = EXPAND_ON_KEYS.map(key => [key, {
         hover: _('Hover'),
         click: _('Click'),
-        both: _('Hover or click'),
     }[key]]);
     const expandOn = createComboRow({
         title: _('Open details on'),

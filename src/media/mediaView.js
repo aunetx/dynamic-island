@@ -7,7 +7,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import { ART_BORDER, ART_MAX_BYTES, loadIcon, toGicon } from './layout.js';
+import { ART_BORDER, ART_MAX_BYTES, loadIcon, toGicon } from '../island/layout.js';
 import { Slider } from './slider.js';
 
 export class MediaView {

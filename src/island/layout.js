@@ -57,7 +57,7 @@ export const ART_BORDER = {
 export const easeOutExpo = t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
 export const lerp = (a, b, p) => a + (b - a) * p;
 
-// Resolve icons/ relative to the extension root (one level above ui/)
+// Resolve icons/ relative to the extension root (one level above this file's directory)
 const ICONS = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent().get_child('icons');
 export const loadIcon = name => new Gio.FileIcon({ file: ICONS.get_child(`${name}.svg`) });
 
