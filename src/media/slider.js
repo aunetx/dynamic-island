@@ -11,6 +11,7 @@ export class Slider {
         this._grab = null;
         this._eventId = 0;
         this._fillTarget = -1;
+        this._hoverLevel = null;
 
         this.hitArea = new St.Widget({
             reactive: true,
@@ -21,7 +22,10 @@ export class Slider {
             text_direction: Clutter.TextDirection.LTR,
             layout_manager: new Clutter.BinLayout(),
         });
-        this.track = new St.BoxLayout({
+        // Fixed layout: the fill and the preview segments are positioned by hand, so their widths
+        // never stack up in the row's preferred size — a flow layout would let a hover preview
+        // inflate the row (and with it the whole island) on every frame
+        this.track = new St.Widget({
             style_class: 'di-vol-track',
             x_expand: true,
             x_align: Clutter.ActorAlign.FILL,
@@ -29,17 +33,18 @@ export class Slider {
             y_align: Clutter.ActorAlign.CENTER,
             clip_to_allocation: true,
             text_direction: Clutter.TextDirection.LTR,
+            layout_manager: new Clutter.FixedLayout(),
         });
-        this.fill = new St.Widget({ style_class: 'di-vol-fill', x_expand: false, y_expand: true, width: 0 });
+        this.fill = new St.Widget({ style_class: 'di-vol-fill', x: 0, y: 0, width: 0, height: 6 });
+        // Hover preview: shows the part a click would add (right of the fill) or remove (dimmed
+        // over the fill's tail), so only the segment that would change stands out
+        this.preview = new St.Widget({ style_class: 'di-vol-fill-preview', x: 0, y: 0, width: 0, height: 6 });
+        this.ghost = new St.Widget({ style_class: 'di-vol-fill-ghost', x: 0, y: 0, width: 0, height: 6 });
         this.track.add_child(this.fill);
-        // Hover preview: the track is a horizontal box, so the gain preview laid out after the
-        // fill starts exactly at the fill's end, showing the part a click would add. The ghost
-        // overlays the fill's tail (shifted back) to dim the part a click would remove.
-        this.preview = new St.Widget({ style_class: 'di-vol-fill-preview', x_expand: false, y_expand: true, width: 0 });
-        this.ghost = new St.Widget({ style_class: 'di-vol-fill-ghost', x_expand: false, y_expand: true, width: 0 });
         this.track.add_child(this.preview);
         this.track.add_child(this.ghost);
         this.hitArea.add_child(this.track);
+        this.track.connect('notify::width', () => this._syncPreviewActors(true));
 
         this.hitArea.connect('notify::hover', () => this._syncStyle());
         this.hitArea.connect('motion-event', (_actor, event) => this._syncPreview(event));
@@ -77,6 +82,7 @@ export class Slider {
             this.fill.remove_all_transitions();
             this.fill.width = targetWidth;
         }
+        this._syncPreviewActors(!animate);
     }
 
     // Level under the pointer for this event, or null when the track has no size yet
@@ -148,29 +154,42 @@ export class Slider {
         this._setPreview(this.valueFromEvent(event));
     }
 
-    _setPreview(level) {
-        if (level === null || !this.track.mapped)
+    _setPreview(level, instant = false) {
+        this._hoverLevel = level;
+        this._syncPreviewActors(instant);
+    }
+
+    // Positions both preview segments relative to the current fill target; a null level
+    // collapses them onto the fill's end, hiding the preview
+    _syncPreviewActors(instant = false) {
+        if (!this.track.mapped)
             return;
         const trackWidth = this.track.width;
-        if (trackWidth <= 0)
+        if (trackWidth <= 0 || this._fillTarget < 0)
             return;
-        const current = this.fill.width;
-        const hovered = Math.round(trackWidth * level);
-        if (hovered >= current) {
-            this.preview.width = hovered - current;
-            this.ghost.width = 0;
-            this.ghost.translation_x = 0;
-        } else {
-            this.preview.width = 0;
-            this.ghost.width = current - hovered;
-            this.ghost.translation_x = hovered - current;
+        const level = this._dragging ? null : this._hoverLevel;
+        const hovered = level === null ? this._fillTarget : Math.round(trackWidth * level);
+        const gain = hovered >= this._fillTarget;
+        this._slide(this.preview, this._fillTarget, gain ? hovered - this._fillTarget : 0, instant);
+        this._slide(this.ghost, gain ? this._fillTarget : hovered, gain ? 0 : this._fillTarget - hovered, instant);
+    }
+
+    // Eases the segments into place; motion events restart the short ease, which makes the
+    // preview follow the pointer with a slight, smooth lag instead of snapping
+    _slide(actor, x, width, instant) {
+        if (actor.x === x && actor.width === width)
+            return;
+        actor.remove_all_transitions();
+        if (instant) {
+            actor.x = x;
+            actor.width = width;
+            return;
         }
+        actor.ease({ x, width, duration: 110, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
     }
 
     _clearPreview() {
-        this.preview.width = 0;
-        this.ghost.width = 0;
-        this.ghost.translation_x = 0;
+        this._setPreview(null, true);
     }
 
     _syncStyle() {
