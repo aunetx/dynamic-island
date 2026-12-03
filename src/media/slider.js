@@ -38,13 +38,13 @@ export class Slider {
         this.fill = new St.Widget({ style_class: 'di-vol-fill', x: 0, y: 0, width: 0, height: 6 });
         // Hover preview: shows the part a click would add (right of the fill) or remove (dimmed
         // over the fill's tail), so only the segment that would change stands out
-        this.preview = new St.Widget({ style_class: 'di-vol-fill-preview', x: 0, y: 0, width: 0, height: 6 });
-        this.ghost = new St.Widget({ style_class: 'di-vol-fill-ghost', x: 0, y: 0, width: 0, height: 6 });
+        this.preview = new St.Widget({ style_class: 'di-vol-fill-preview', x: 0, y: 0, width: 0, height: 6, opacity: 0 });
+        this.ghost = new St.Widget({ style_class: 'di-vol-fill-ghost', x: 0, y: 0, width: 0, height: 6, opacity: 0 });
         this.track.add_child(this.fill);
         this.track.add_child(this.preview);
         this.track.add_child(this.ghost);
         this.hitArea.add_child(this.track);
-        this.track.connect('notify::width', () => this._syncPreviewActors(true));
+        this.track.connect('notify::width', () => this._syncPreviewActors());
 
         this.hitArea.connect('notify::hover', () => this._syncStyle());
         this.hitArea.connect('motion-event', (_actor, event) => this._syncPreview(event));
@@ -82,7 +82,7 @@ export class Slider {
             this.fill.remove_all_transitions();
             this.fill.width = targetWidth;
         }
-        this._syncPreviewActors(!animate);
+        this._syncPreviewActors();
     }
 
     // Level under the pointer for this event, or null when the track has no size yet
@@ -154,42 +154,46 @@ export class Slider {
         this._setPreview(this.valueFromEvent(event));
     }
 
-    _setPreview(level, instant = false) {
+    _setPreview(level) {
+        const had = this._hoverLevel != null;
+        const has = level != null;
         this._hoverLevel = level;
-        this._syncPreviewActors(instant);
+        this._syncPreviewActors();
+        if (has === had)
+            return;
+        // The segments themselves follow the pointer instantly — easing their position on
+        // every motion event read as lag and spammed allocation warnings — so the animation
+        // is only this short fade when the preview appears or disappears
+        for (const actor of [this.preview, this.ghost]) {
+            actor.remove_all_transitions();
+            actor.ease({ opacity: has ? 255 : 0, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+        }
     }
 
     // Positions both preview segments relative to the current fill target; a null level
     // collapses them onto the fill's end, hiding the preview
-    _syncPreviewActors(instant = false) {
+    _syncPreviewActors() {
         if (!this.track.mapped)
             return;
         const trackWidth = this.track.width;
         if (trackWidth <= 0 || this._fillTarget < 0)
             return;
         const level = this._dragging ? null : this._hoverLevel;
-        const hovered = level === null ? this._fillTarget : Math.round(trackWidth * level);
+        const hovered = level == null ? this._fillTarget : Math.round(trackWidth * level);
         const gain = hovered >= this._fillTarget;
-        this._slide(this.preview, this._fillTarget, gain ? hovered - this._fillTarget : 0, instant);
-        this._slide(this.ghost, gain ? this._fillTarget : hovered, gain ? 0 : this._fillTarget - hovered, instant);
+        this._place(this.preview, this._fillTarget, gain ? hovered - this._fillTarget : 0);
+        this._place(this.ghost, gain ? this._fillTarget : hovered, gain ? 0 : this._fillTarget - hovered);
     }
 
-    // Eases the segments into place; motion events restart the short ease, which makes the
-    // preview follow the pointer with a slight, smooth lag instead of snapping
-    _slide(actor, x, width, instant) {
-        if (actor.x === x && actor.width === width)
-            return;
-        actor.remove_all_transitions();
-        if (instant) {
+    _place(actor, x, width) {
+        if (actor.x !== x)
             actor.x = x;
+        if (actor.width !== width)
             actor.width = width;
-            return;
-        }
-        actor.ease({ x, width, duration: 110, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
     }
 
     _clearPreview() {
-        this._setPreview(null, true);
+        this._setPreview(null);
     }
 
     _syncStyle() {

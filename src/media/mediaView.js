@@ -315,6 +315,16 @@ export class MediaView {
             this._loopButton.remove_style_class_name('di-btn-active');
         // An empty stack would still reserve its margin, so only show it with a visible toggle
         this._toggleStack.visible = this._shuffleButton.visible || this._loopButton.visible;
+        // Shape the stacked pair like Adwaita's linked buttons — rounded ends outside, square
+        // where the two meet; a lone toggle keeps its full round pill shape
+        const linked = this._settings.get_string('controls-layout') !== 'split'
+            && this._shuffleButton.visible && this._loopButton.visible;
+        for (const [button, cls] of [[this._shuffleButton, 'di-btn-linked-top'], [this._loopButton, 'di-btn-linked-bottom']]) {
+            if (linked)
+                button.add_style_class_name(cls);
+            else
+                button.remove_style_class_name(cls);
+        }
     }
 
     // The shuffle and loop buttons sit one on each side of the playback buttons, or gathered
