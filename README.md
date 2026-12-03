@@ -4,7 +4,8 @@ A macOS-style dynamic island for GNOME Shell. It sits in the top bar, around the
 
 Supports GNOME Shell 46–50.
 
-> **Note**: this extension is entirely vibecoded. It is a test made for personal use only, and is not intended to be released on extensions.gnome.org.
+> **Note**: this extension is entirely vibecoded. It is a test made for personal use only, and is not intended to be released on extensions.gnome.org.\
+**Please**, you can fork it, modify it all you want, but DO NOT release it to extensions.gnome.org or make posts with it. It is really what I consider AI slop and there would be no interest in releasing it without a real understanding of the code; which I don't have because it is an AI experiment.
 
 ## Features
 
