@@ -13,6 +13,9 @@
 .di-btn-sm { padding: 5px; }
 .di-btn-shuffle { margin-right: 2px; }
 .di-btn-loop { margin-left: 2px; }
+.di-btn-stack { spacing: 2px; }
+.di-stack-left { margin-right: 2px; }
+.di-stack-right { margin-left: 2px; }
 .di-btn-sm StIcon { icon-size: 14px; color: rgba(255,255,255,0.72); }
 .di-btn-sm:hover StIcon { color: #fff; }
 .di-btn-active { background-color: rgba(255,255,255,0.18); }

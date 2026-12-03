@@ -79,6 +79,12 @@ export class MediaView {
         this.textActor.add_child(this.artistActor);
 
         this.controlsActor = new St.BoxLayout({ visible: false, y_align: Clutter.ActorAlign.CENTER });
+        // Vertical group that gathers the shuffle and loop buttons when they share one side
+        // of the playback buttons (see _layoutControls); empty and detached in the split layout
+        this._toggleStack = new St.BoxLayout({
+            style_class: 'di-btn-stack',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
         this._shuffleButton = this._button('shuffle', () => this._toggleShuffle(), true);
         this._shuffleButton.add_style_class_name('di-btn-shuffle');
         this.controlsActor.add_child(this._shuffleButton);
@@ -92,6 +98,7 @@ export class MediaView {
         this._loopButton = this._button('repeat', () => this._toggleLoop(), true);
         this._loopButton.add_style_class_name('di-btn-loop');
         this.controlsActor.add_child(this._loopButton);
+        this._layoutControls();
 
         // Seekbar, using the same track-and-fill UI as the volume control
         this.seekActor = new St.BoxLayout({
@@ -292,6 +299,7 @@ export class MediaView {
     }
 
     _syncControls() {
+        this._layoutControls();
         this._shuffleButton.visible = this._hasMusic && this._settings.get_boolean('show-shuffle') && this._canShuffle;
         this._loopButton.visible = this._hasMusic && this._settings.get_boolean('show-loop') && this._canLoop;
         if (this._shuffle)
@@ -303,6 +311,57 @@ export class MediaView {
             this._loopButton.add_style_class_name('di-btn-active');
         else
             this._loopButton.remove_style_class_name('di-btn-active');
+        // An empty stack would still reserve its margin, so only show it with a visible toggle
+        this._toggleStack.visible = this._shuffleButton.visible || this._loopButton.visible;
+    }
+
+    // The shuffle and loop buttons sit one on each side of the playback buttons, or gathered
+    // in a vertical stack on the chosen side. Rearranges the row in place, so a live layout
+    // change never rebuilds the buttons or loses their state.
+    _layoutControls() {
+        if (this._destroyed)
+            return;
+        const mode = this._settings.get_string('controls-layout');
+        const stacked = mode !== 'split';
+        const stack = this._toggleStack;
+        const controls = this.controlsActor;
+        // Move the toggles in or out of the stack; inside it shuffle stays above loop, matching
+        // their left-to-right order in the split layout
+        for (const button of [this._shuffleButton, this._loopButton]) {
+            const inStack = button.get_parent() === stack;
+            if (stacked === inStack)
+                continue;
+            button.get_parent()?.remove_child(button);
+            if (stacked)
+                stack.add_child(button);
+        }
+        const order = stacked
+            ? (mode === 'left'
+                ? [stack, this._prevButton, this._playButton, this._nextButton]
+                : [this._prevButton, this._playButton, this._nextButton, stack])
+            : [this._shuffleButton, this._prevButton, this._playButton, this._nextButton, this._loopButton];
+        for (let i = 0; i < order.length; i++) {
+            const actor = order[i];
+            if (actor.get_parent() === controls && controls.get_child_at_index(i) === actor)
+                continue;
+            actor.get_parent()?.remove_child(actor);
+            controls.insert_child_at_index(actor, i);
+        }
+        // The 2px gap to the neighbours comes from the stack's own margin when stacked, and from
+        // each button's margin in the split layout; the pair inside the stack keeps the same rhythm
+        for (const [button, cls] of [[this._shuffleButton, 'di-btn-shuffle'], [this._loopButton, 'di-btn-loop']]) {
+            if (stacked)
+                button.remove_style_class_name(cls);
+            else
+                button.add_style_class_name(cls);
+        }
+        stack.remove_style_class_name('di-stack-left');
+        stack.remove_style_class_name('di-stack-right');
+        if (stacked) {
+            stack.add_style_class_name(mode === 'left' ? 'di-stack-left' : 'di-stack-right');
+        } else if (stack.get_parent()) {
+            stack.get_parent().remove_child(stack);
+        }
     }
 
     _setProperty(name, value) {

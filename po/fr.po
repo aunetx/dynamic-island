@@ -162,6 +162,22 @@ msgstr "Bouton de répétition"
 msgid "Only shown when the player supports loop"
 msgstr "Uniquement si le lecteur prend en charge la répétition"
 
+#: src/prefs/appearanceGroups.js
+msgid "Shuffle and loop buttons"
+msgstr "Boutons aléatoire et répétition"
+
+#: src/prefs/appearanceGroups.js
+msgid "Split (one on each side)"
+msgstr "Séparés (un de chaque côté)"
+
+#: src/prefs/appearanceGroups.js
+msgid "Stacked on the left"
+msgstr "Empilés à gauche"
+
+#: src/prefs/appearanceGroups.js
+msgid "Stacked on the right"
+msgstr "Empilés à droite"
+
 #: src/prefs/appearanceGroups.js:94
 msgid "Music visualizer"
 msgstr "Visualiseur musical"
