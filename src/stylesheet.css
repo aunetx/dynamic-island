@@ -31,5 +31,7 @@
 .di-vol-track-active { background-color: #3a3a3c; }
 .di-vol-fill { border-radius: 999px; background-color: rgba(255,255,255,0.92); }
 .di-vol-track-active .di-vol-fill { background-color: #fff; }
+.di-vol-fill-preview { border-radius: 999px; background-color: rgba(255,255,255,0.35); }
+.di-vol-fill-ghost { border-radius: 999px; background-color: rgba(0,0,0,0.45); }
 .di-vol-percent { color: rgba(255,255,255,0.62); font-size: 8.5pt; font-weight: 600; font-feature-settings: "tnum"; min-width: 36px; text-align: right; }
 .di-vol-percent-active { color: rgba(255,255,255,0.88); }

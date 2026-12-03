@@ -85,6 +85,8 @@ export class MediaView {
             style_class: 'di-btn-stack',
             y_align: Clutter.ActorAlign.CENTER,
         });
+        // St.BoxLayout has `vertical` up to GNOME 47 and `orientation` from 48
+        this._toggleStack.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         this._shuffleButton = this._button('shuffle', () => this._toggleShuffle(), true);
         this._shuffleButton.add_style_class_name('di-btn-shuffle');
         this.controlsActor.add_child(this._shuffleButton);

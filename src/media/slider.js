@@ -32,9 +32,18 @@ export class Slider {
         });
         this.fill = new St.Widget({ style_class: 'di-vol-fill', x_expand: false, y_expand: true, width: 0 });
         this.track.add_child(this.fill);
+        // Hover preview: the track is a horizontal box, so the gain preview laid out after the
+        // fill starts exactly at the fill's end, showing the part a click would add. The ghost
+        // overlays the fill's tail (shifted back) to dim the part a click would remove.
+        this.preview = new St.Widget({ style_class: 'di-vol-fill-preview', x_expand: false, y_expand: true, width: 0 });
+        this.ghost = new St.Widget({ style_class: 'di-vol-fill-ghost', x_expand: false, y_expand: true, width: 0 });
+        this.track.add_child(this.preview);
+        this.track.add_child(this.ghost);
         this.hitArea.add_child(this.track);
 
         this.hitArea.connect('notify::hover', () => this._syncStyle());
+        this.hitArea.connect('motion-event', (_actor, event) => this._syncPreview(event));
+        this.hitArea.connect('leave-event', () => this._clearPreview());
         this.hitArea.connect('button-press-event', (_actor, event) => {
             if (event.get_button() !== Clutter.BUTTON_PRIMARY)
                 return Clutter.EVENT_PROPAGATE;
@@ -88,6 +97,7 @@ export class Slider {
         this._dragging = true;
         this._grab = global.stage.grab(this._grabActor);
         this._eventId = this._grabActor.connect('event', (_actor, ev) => this._onDragEvent(ev));
+        this._clearPreview();
         this._syncStyle();
         const level = this.valueFromEvent(event);
         if (level !== null)
@@ -130,8 +140,43 @@ export class Slider {
         return Clutter.EVENT_PROPAGATE;
     }
 
+    // Shows, from the pointer position alone, what a click would change: the segment between
+    // the current value and the hovered one lights up (to be added) or dims (to be removed)
+    _syncPreview(event) {
+        if (this._dragging)
+            return;
+        this._setPreview(this.valueFromEvent(event));
+    }
+
+    _setPreview(level) {
+        if (level === null || !this.track.mapped)
+            return;
+        const trackWidth = this.track.width;
+        if (trackWidth <= 0)
+            return;
+        const current = this.fill.width;
+        const hovered = Math.round(trackWidth * level);
+        if (hovered >= current) {
+            this.preview.width = hovered - current;
+            this.ghost.width = 0;
+            this.ghost.translation_x = 0;
+        } else {
+            this.preview.width = 0;
+            this.ghost.width = current - hovered;
+            this.ghost.translation_x = hovered - current;
+        }
+    }
+
+    _clearPreview() {
+        this.preview.width = 0;
+        this.ghost.width = 0;
+        this.ghost.translation_x = 0;
+    }
+
     _syncStyle() {
-        const active = this.hitArea.hover || this._dragging;
+        // While hovering the preview shows what would change; the whole track only lights up
+        // once the value is actually being dragged
+        const active = this._dragging;
         if (active)
             this.track.add_style_class_name('di-vol-track-active');
         else
