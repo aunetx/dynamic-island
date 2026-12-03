@@ -14,10 +14,12 @@
 .di-btn-shuffle { margin-right: 2px; }
 .di-btn-loop { margin-left: 2px; }
 .di-btn-stack { spacing: 0; }
-.di-btn-stack .di-btn-sm { padding: 3px; }
+.di-btn-stack .di-btn-sm { padding: 3px; transition-duration: 160ms; }
 .di-btn-stack .di-btn-sm StIcon { icon-size: 13px; }
-.di-btn-linked-top { border-radius: 6px 6px 0 0; }
-.di-btn-linked-bottom { border-radius: 0 0 6px 6px; }
+/* Linked pair: fully round outside, straight where the two meet — same pill radius as a lone
+   button, so the shape change between the two states is the only thing that moves */
+.di-btn-linked-top { border-radius: 999px 999px 0 0; }
+.di-btn-linked-bottom { border-radius: 0 0 999px 999px; }
 .di-stack-left { margin-right: 2px; }
 .di-stack-right { margin-left: 2px; }
 .di-btn-sm StIcon { icon-size: 14px; color: rgba(255,255,255,0.72); }

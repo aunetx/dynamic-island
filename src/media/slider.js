@@ -22,9 +22,9 @@ export class Slider {
             text_direction: Clutter.TextDirection.LTR,
             layout_manager: new Clutter.BinLayout(),
         });
-        // Fixed layout: the fill and the preview segments are positioned by hand, so their widths
-        // never stack up in the row's preferred size — a flow layout would let a hover preview
-        // inflate the row (and with it the whole island) on every frame
+        // Fixed layout: the layers are positioned by hand, so their widths never stack up in the
+        // row's preferred size — a flow layout would let a hover layer inflate the row (and with
+        // it the whole island) on every frame
         this.track = new St.Widget({
             style_class: 'di-vol-track',
             x_expand: true,
@@ -35,14 +35,16 @@ export class Slider {
             text_direction: Clutter.TextDirection.LTR,
             layout_manager: new Clutter.FixedLayout(),
         });
+        // Three full-track layers stacked on top of each other, each doing its own job: the track
+        // paints the background, the fill paints the active value, and the hover layer paints
+        // from the left edge up to the pointer position, on top of both — so only what a click
+        // would change stands out, without any side-by-side segment syncing. When the pointer is
+        // past the fill the layer marks what would be added, and before it, it dims what would
+        // be removed; the same actor just switches between the two colors
         this.fill = new St.Widget({ style_class: 'di-vol-fill', x: 0, y: 0, width: 0, height: 6 });
-        // Hover preview: shows the part a click would add (right of the fill) or remove (dimmed
-        // over the fill's tail), so only the segment that would change stands out
         this.preview = new St.Widget({ style_class: 'di-vol-fill-preview', x: 0, y: 0, width: 0, height: 6, opacity: 0 });
-        this.ghost = new St.Widget({ style_class: 'di-vol-fill-ghost', x: 0, y: 0, width: 0, height: 6, opacity: 0 });
         this.track.add_child(this.fill);
         this.track.add_child(this.preview);
-        this.track.add_child(this.ghost);
         this.hitArea.add_child(this.track);
         this.track.connect('notify::width', () => this._syncPreviewActors());
 
@@ -61,8 +63,9 @@ export class Slider {
         return this._dragging;
     }
 
-    // level in [0, 1]; animate eases the fill while idle, otherwise it snaps
-    setValue(level, animate) {
+    // level in [0, 1]; the fill always snaps — easing an allocation property like width is what
+    // spams the "needs an allocation" Clutter warnings while the island relayouts
+    setValue(level) {
         if (!this.track.mapped)
             return;
         const trackWidth = this.track.width;
@@ -72,40 +75,40 @@ export class Slider {
         if (targetWidth === this._fillTarget)
             return;
         this._fillTarget = targetWidth;
-        if (animate && this.hitArea.visible && !this._dragging) {
-            this.fill.ease({
-                width: targetWidth,
-                duration: 170,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            });
-        } else {
-            this.fill.remove_all_transitions();
-            this.fill.width = targetWidth;
-        }
+        this.fill.remove_all_transitions();
+        this.fill.width = targetWidth;
         this._syncPreviewActors();
     }
 
-    // Level under the pointer for this event, or null when the track has no size yet
+    // Level under the pointer for this event, or null when the track has no size yet.
+    // transform_stage_point folds the whole current transform into one read, so the pointer
+    // position and the track geometry can never disagree the way separate stage-space reads do
     valueFromEvent(event) {
         const [stageX] = event.get_coords();
-        const [trackX] = this.track.get_transformed_position();
-        const [transformedW] = this.track.get_transformed_size();
-        const width = transformedW > 0 ? transformedW : this.track.width;
-        if (width <= 0)
+        const [ok, localX] = this.track.transform_stage_point(stageX, 0);
+        const width = this.track.width;
+        if (!ok || width <= 0)
             return null;
-        return Math.max(0, Math.min(1, (stageX - trackX) / width));
+        return Math.max(0, Math.min(1, localX / width));
     }
 
     startDrag(event) {
         if (this._dragging || !this._grabActor)
             return;
         this._endDrag();
+        // Read the press position before clearing the hover state, and keep the last hover level
+        // when the press read is an outlier: the island can be mid-relayout when the press lands
+        // (it morphs on expand), and a stale actor transform then reads like a click on the far
+        // end of the track — the hover level was computed at the same pointer position
+        const pressLevel = this.valueFromEvent(event);
+        let level = pressLevel;
+        if (level !== null && this._hoverLevel !== null && Math.abs(level - this._hoverLevel) > 0.15)
+            level = this._hoverLevel;
         this._dragging = true;
         this._grab = global.stage.grab(this._grabActor);
         this._eventId = this._grabActor.connect('event', (_actor, ev) => this._onDragEvent(ev));
         this._clearPreview();
         this._syncStyle();
-        const level = this.valueFromEvent(event);
         if (level !== null)
             this._callbacks.onDrag(level);
     }
@@ -146,8 +149,7 @@ export class Slider {
         return Clutter.EVENT_PROPAGATE;
     }
 
-    // Shows, from the pointer position alone, what a click would change: the segment between
-    // the current value and the hovered one lights up (to be added) or dims (to be removed)
+    // Shows, from the pointer position alone, what a click would change
     _syncPreview(event) {
         if (this._dragging)
             return;
@@ -161,17 +163,18 @@ export class Slider {
         this._syncPreviewActors();
         if (has === had)
             return;
-        // The segments themselves follow the pointer instantly — easing their position on
-        // every motion event read as lag and spammed allocation warnings — so the animation
-        // is only this short fade when the preview appears or disappears
-        for (const actor of [this.preview, this.ghost]) {
-            actor.remove_all_transitions();
-            actor.ease({ opacity: has ? 255 : 0, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
-        }
+        // The layer itself follows the pointer instantly — easing it on every motion event read
+        // as lag — so the animation is only this short fade when it appears or disappears
+        this.preview.remove_all_transitions();
+        this.preview.ease({
+            opacity: has ? 255 : 0,
+            duration: 120,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+        });
     }
 
-    // Positions both preview segments relative to the current fill target; a null level
-    // collapses them onto the fill's end, hiding the preview
+    // Sizes the hover layer from the pointer position; a null level collapses it, hiding it.
+    // Past the fill it uses the light "would add" color, before it the dim "would remove" one
     _syncPreviewActors() {
         if (!this.track.mapped)
             return;
@@ -179,10 +182,14 @@ export class Slider {
         if (trackWidth <= 0 || this._fillTarget < 0)
             return;
         const level = this._dragging ? null : this._hoverLevel;
-        const hovered = level == null ? this._fillTarget : Math.round(trackWidth * level);
-        const gain = hovered >= this._fillTarget;
-        this._place(this.preview, this._fillTarget, gain ? hovered - this._fillTarget : 0);
-        this._place(this.ghost, gain ? this._fillTarget : hovered, gain ? 0 : this._fillTarget - hovered);
+        const hovered = level == null
+            ? 0
+            : Math.round(trackWidth * Math.max(0, Math.min(1, level)));
+        const gain = level == null || hovered >= this._fillTarget;
+        const styleClass = gain ? 'di-vol-fill-preview' : 'di-vol-fill-ghost';
+        if (this.preview.style_class !== styleClass)
+            this.preview.style_class = styleClass;
+        this._place(this.preview, 0, hovered);
     }
 
     _place(actor, x, width) {

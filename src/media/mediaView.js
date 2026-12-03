@@ -100,6 +100,9 @@ export class MediaView {
         this._loopButton = this._button('repeat', () => this._toggleLoop(), true);
         this._loopButton.add_style_class_name('di-btn-loop');
         this.controlsActor.add_child(this._loopButton);
+        // Hovering either toggle can change how the stacked pair is shaped (see _syncToggleShape)
+        for (const button of [this._shuffleButton, this._loopButton])
+            button.connectObject('notify::hover', () => this._syncToggleShape(), this);
         this._layoutControls();
 
         // Seekbar, using the same track-and-fill UI as the volume control
@@ -115,7 +118,7 @@ export class MediaView {
         this._seekSlider = new Slider(this._callbacks.grabActor, {
             onDrag: level => {
                 this._seekLevel = level;
-                this._seekSlider.setValue(level, false);
+                this._seekSlider.setValue(level);
             },
             onDragEnd: () => this._commitSeek(),
         });
@@ -138,7 +141,7 @@ export class MediaView {
             if (this.seekActor.mapped) {
                 this._scheduleSeekFill();
                 // The cached position can be up to a second old: re-read it as the bar appears
-                this._refreshPosition(false);
+                this._refreshPosition();
             }
         });
     }
@@ -274,7 +277,7 @@ export class MediaView {
             this._seekProxy = proxy;
             proxy?.connectObject('g-signal', (_p, _sender, signal) => {
                 if (signal === 'Seeked')
-                    this._refreshPosition(false);
+                    this._refreshPosition();
             }, this);
             this._positionUs = 0;
         }
@@ -289,8 +292,8 @@ export class MediaView {
         this._trackId = metadata?.['mpris:trackid']?.deepUnpack() ?? null;
         this._lengthUs = metadata?.['mpris:length']?.deepUnpack() ?? 0;
         this._syncControls();
-        this._updateSeekUI(false);
-        this._refreshPosition(false);
+        this._updateSeekUI();
+        this._refreshPosition();
         this.syncSeekTimer();
     }
 
@@ -315,10 +318,23 @@ export class MediaView {
             this._loopButton.remove_style_class_name('di-btn-active');
         // An empty stack would still reserve its margin, so only show it with a visible toggle
         this._toggleStack.visible = this._shuffleButton.visible || this._loopButton.visible;
-        // Shape the stacked pair like Adwaita's linked buttons — rounded ends outside, square
-        // where the two meet; a lone toggle keeps its full round pill shape
-        const linked = this._settings.get_string('controls-layout') !== 'split'
-            && this._shuffleButton.visible && this._loopButton.visible;
+        this._syncToggleShape();
+    }
+
+    // Shapes the stacked toggles: each one keeps its full round pill on its own, and the pair
+    // takes the Adwaita linked look — round outside, straight where the two meet — when both are
+    // toggled on, or when one is on and either of the two is hovered, so they read as one group.
+    // In the split layout the buttons sit apart and never link. The theme's transition-duration
+    // eases the shape change; toggling only swaps a class, so no size or layout ever changes
+    _syncToggleShape() {
+        if (this._destroyed || !this._settings)
+            return;
+        const stacked = this._settings.get_string('controls-layout') !== 'split';
+        const shuffleOn = this._shuffleButton.visible && this._shuffle;
+        const loopOn = this._loopButton.visible && this._loopStatus !== 'None';
+        const linked = stacked
+            && ((shuffleOn && loopOn)
+                || ((shuffleOn || loopOn) && (this._shuffleButton.hover || this._loopButton.hover)));
         for (const [button, cls] of [[this._shuffleButton, 'di-btn-linked-top'], [this._loopButton, 'di-btn-linked-bottom']]) {
             if (linked)
                 button.add_style_class_name(cls);
@@ -395,11 +411,11 @@ export class MediaView {
         this._setProperty('LoopStatus', new GLib.Variant('s', this._loopStatus));
     }
 
-    _applySeekFill(animate) {
+    _applySeekFill() {
         if (this._destroyed)
             return;
         const level = this._lengthUs > 0 ? this._positionUs / this._lengthUs : 0;
-        this._seekSlider.setValue(level, animate);
+        this._seekSlider.setValue(level);
     }
 
     // Like the volume control, the fill must only be applied once the new allocation is known
@@ -408,18 +424,18 @@ export class MediaView {
             return;
         this._seekFillIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._seekFillIdleId = 0;
-            this._applySeekFill(false);
+            this._applySeekFill();
             return GLib.SOURCE_REMOVE;
         });
     }
 
     // Applies position changes right before the next redraw, so actors are never resized mid-frame
-    _updateSeekUI(animate) {
+    _updateSeekUI() {
         if (this._destroyed || this._seekUILaterId)
             return;
         this._seekUILaterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             this._seekUILaterId = 0;
-            this._applySeekFill(animate);
+            this._applySeekFill();
             this._updateSeekLabels();
             return GLib.SOURCE_REMOVE;
         });
@@ -445,7 +461,7 @@ export class MediaView {
 
     _commitSeek() {
         this._positionUs = Math.round(this._seekLevel * this._lengthUs);
-        this._updateSeekUI(false);
+        this._updateSeekUI();
         const proxy = this._player?._playerProxy;
         if (!proxy || !this._trackId || this._lengthUs <= 0)
             return;
@@ -455,7 +471,7 @@ export class MediaView {
     }
 
     // Players rarely signal position changes, so the position is read on demand
-    _refreshPosition(animate) {
+    _refreshPosition() {
         const proxy = this._player?._playerProxy;
         if (!proxy || !this._canSeek || this._seekSlider.dragging)
             return;
@@ -467,7 +483,7 @@ export class MediaView {
                     if (this._destroyed || this._seekSlider.dragging)
                         return;
                     this._positionUs = value.get_int64();
-                    this._updateSeekUI(animate);
+                    this._updateSeekUI();
                 } catch {
                     // The player may vanish between the call and the reply
                 }
@@ -481,7 +497,7 @@ export class MediaView {
         const wanted = this.seekable && this._playing && this.seekActor.visible;
         if (wanted && !this._seekTimerId) {
             this._seekTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-                this._refreshPosition(true);
+                this._refreshPosition();
                 return GLib.SOURCE_CONTINUE;
             });
         } else if (!wanted && this._seekTimerId) {
@@ -646,6 +662,8 @@ export class MediaView {
 
     destroy() {
         this._destroyed = true;
+        this._shuffleButton.disconnectObject(this);
+        this._loopButton.disconnectObject(this);
         this._artCancellable.cancel();
         this.artActor.remove_transition('di-spin');
         if (this._seekTimerId) {

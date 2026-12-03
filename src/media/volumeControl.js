@@ -115,7 +115,7 @@ export class VolumeControl {
             return;
         this._volFillIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._volFillIdleId = 0;
-            this._applyFill(false);
+            this._applyFill();
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -194,13 +194,14 @@ export class VolumeControl {
                 this._volIcon.opacity = 255;
             }
         }
-        this._applyFill(animate);
+        this._applyFill();
     }
 
-    _applyFill(animate) {
+    // The fill always snaps (see Slider.setValue); `animate` only softens the icon change
+    _applyFill() {
         if (this._destroyed)
             return;
-        this._slider.setValue(this._volLevel, animate);
+        this._slider.setValue(this._volLevel);
     }
 
     _syncPercentStyle() {
