@@ -12,10 +12,6 @@ export class Positioner {
         this._destroyed = false;
         this._slot = null;
         this._repositionLaterId = 0;
-        this._lastLogSig = '';
-        this._lastSlotIndex = -1;
-        // Temporary diagnostics: proves which file and which island instance the logs come from
-        console.log(`dynamic-island[${this._tag()}]: positioner created, code from ${import.meta.url}`);
 
         // Gap the clock shows through
         this.notchActor = new St.Widget({ visible: false, x_expand: true });
@@ -23,21 +19,8 @@ export class Positioner {
         // The first show and content changes that keep the island's fixed size can leave the pill
         // misaligned around the clock until the next morph, so re-align on map and reallocation
         this._island.connect('notify::mapped', () => {
-            if (!this._island.mapped) {
-                console.log(`dynamic-island[${this._tag()}]: island unmapped`);
-                return;
-            }
-            console.log(`dynamic-island[${this._tag()}]: island mapped`);
-            this.scheduleReposition();
-            // Temporary probe for the first-show misplacement: re-check the placement shortly after
-            // each map, so a placement computed from stale state corrects itself within a second
-            for (const delay of [250, 1000]) {
-                GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
-                    if (!this._destroyed)
-                        this.scheduleReposition();
-                    return GLib.SOURCE_REMOVE;
-                });
-            }
+            if (this._island.mapped)
+                this.scheduleReposition();
         });
         this._island.connect('notify::allocation', () => this.scheduleReposition());
     }
@@ -73,7 +56,6 @@ export class Positioner {
         // A player can appear while the session is still starting up: reposition once the panel
         // itself has been allocated, as its height may still have been 0 when the island showed
         Main.panel.connectObject('notify::allocation', sync, this);
-        console.log(`dynamic-island[${this._tag()}]: placed in panel (clock=${clock.width.toFixed(1)}px, panelH=${Main.panel.height})`);
         const dateMenu = Main.panel.statusArea.dateMenu;
         dateMenu.connectObject('notify::hover', () => this._callbacks.onHover(), this);
         dateMenu.menu.connectObject('open-state-changed', () => this._callbacks.onHover(), this);
@@ -141,32 +123,6 @@ export class Positioner {
         const slotX = this._slot.get_transformed_position()[0];
         const x = Math.round(clockX + clock.width / 2 - slotX - anchor);
         this._setPosition(x, y);
-
-        // Temporary diagnostics for the first-show misplacement: log the pill's and the clock's real
-        // stage rectangles, and how far the applied anchor sits from the clock's centre (negative =
-        // left). A non-zero offset means the applied position differs from the computed one.
-        const alloc = this._island.allocation;
-        const [pillX, pillY] = this._island.get_transformed_position();
-        if (!Number.isFinite(pillX) || !Number.isFinite(pillY))
-            return;
-        const pillW = Math.round(alloc.x2 - alloc.x1);
-        const pillH = Math.round(alloc.y2 - alloc.y1);
-        const delta = Math.round((pillX + anchor - (clockX + clock.width / 2)) * 10) / 10;
-        const sig = `${x},${y},${w},${h},${gapAligned},${pillX},${pillW},${delta}`;
-        if (sig === this._lastLogSig)
-            return;
-        this._lastLogSig = sig;
-        const chain = this._island.get_parent() === this._slot && this._slot.get_parent() === Main.panel._centerBox;
-        console.log(`dynamic-island[${this._tag()}]: PILL stage=[${pillX.toFixed(0)},${pillY.toFixed(0)} ${pillW}x${pillH}] ` +
-            `CLOCK stage=[${clockX.toFixed(0)},${clock.get_transformed_position()[1].toFixed(0)} ${Math.round(clock.width)}x${Math.round(clock.height)}] ` +
-            `anchorOff=${delta.toFixed(1)}px ${Math.abs(delta) < 2 ? 'ALIGNED' : 'MISALIGNED'} ` +
-            `set=(${x},${y}) size=${Math.round(w)}x${Math.round(h)} morphing=${this._callbacks.isMorphing()} gapAligned=${gapAligned} exp=${this._callbacks.isExpanded()} ` +
-            `gap=${this._callbacks.getGapCenter().toFixed(1)} shift=${this._callbacks.getAnchorShift().toFixed(1)} ` +
-            `chain=${chain ? 'ok' : 'BROKEN'} panelH=${Main.panel.height}`);
-    }
-
-    _tag() {
-        return `i${this._island?._dbgId ?? '?'}`;
     }
 
     _syncSlot(clock) {
@@ -178,14 +134,8 @@ export class Positioner {
         const children = box.get_children();
         const slotIndex = children.indexOf(this._slot);
         const clockIndex = children.indexOf(clock);
-        if (slotIndex !== this._lastSlotIndex) {
-            console.log(`dynamic-island[${this._tag()}]: slot index now ${slotIndex} of ${children.length} (clock at ${clockIndex})`);
-            this._lastSlotIndex = slotIndex;
-        }
-        if (clockIndex !== -1 && slotIndex > clockIndex) {
-            console.log(`dynamic-island[${this._tag()}]: re-inserting the slot below the clock`);
+        if (clockIndex !== -1 && slotIndex > clockIndex)
             box.set_child_below_sibling(this._slot, clock);
-        }
         this.scheduleReposition();
     }
 
