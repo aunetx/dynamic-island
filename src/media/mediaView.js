@@ -117,7 +117,6 @@ export class MediaView {
         this._seekSlider = new Slider(this._callbacks.grabActor, {
             onDrag: level => {
                 this._seekLevel = level;
-                console.log(`dynamic-island[slider]: seek onDrag level=${level.toFixed(3)}`); // diagnostic (slider)
                 this._seekSlider.setValue(level);
             },
             onDragEnd: () => this._commitSeek(),
@@ -421,11 +420,8 @@ export class MediaView {
             return;
         const level = this._lengthUs > 0 ? this._positionUs / this._lengthUs : 0;
         // Never fight the pointer: while dragging, the fill follows onDrag only
-        if (this._seekSlider.dragging) {
-            console.log(`dynamic-island[slider]: seek fill SKIPPED while dragging level=${level.toFixed(3)}`); // diagnostic (slider)
+        if (this._seekSlider.dragging)
             return;
-        }
-        console.log(`dynamic-island[slider]: seek fill level=${level.toFixed(3)} pos=${this._positionUs} len=${this._lengthUs}`); // diagnostic (slider)
         this._seekSlider.setValue(level);
     }
 
@@ -463,7 +459,6 @@ export class MediaView {
         // Players lag behind a seek: ignore the stale Position reads that arrive in the next
         // moment, they would snap the bar back to the pre-seek value
         this._seekGraceUntil = GLib.get_monotonic_time() + 1_500_000;
-        console.log(`dynamic-island[slider]: commit seek level=${this._seekLevel.toFixed(3)} pos=${this._positionUs}`); // diagnostic (slider)
         this._applySeekFill();
         this._updateSeekLabels();
         const proxy = this._player?._playerProxy;
@@ -486,10 +481,8 @@ export class MediaView {
                     const [value] = p.call_finish(res).deepUnpack();
                     if (this._destroyed || this._seekSlider.dragging)
                         return;
-                    if (GLib.get_monotonic_time() < this._seekGraceUntil) {
-                        console.log(`dynamic-island[slider]: stale position IGNORED pos=${value.get_int64()}`); // diagnostic (slider)
+                    if (GLib.get_monotonic_time() < this._seekGraceUntil)
                         return;
-                    }
                     this._positionUs = value.get_int64();
                     this._applySeekFill();
                     this._updateSeekLabels();

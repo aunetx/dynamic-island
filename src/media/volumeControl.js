@@ -159,8 +159,6 @@ export class VolumeControl {
             this._lastNonZeroVol = rawLevel;
         this._volLevel = muted ? 0 : rawLevel;
         this._volMuted = muted || this._volLevel === 0;
-        console.log(`dynamic-island[slider]: fromStream streamVol=${this._mixerStream?.volume} max=${max} muted=${muted} ` +
-            `shown=${Math.round(this._volLevel * 100)} drag=${this._slider.dragging}`); // diagnostic (slider)
         this._updateDisplay(true);
     }
 
@@ -229,8 +227,6 @@ export class VolumeControl {
             return;
         const max = this._mixerControl.get_vol_max_norm();
         const volume = Math.round(clamped * max);
-        console.log(`dynamic-island[slider]: setVolume shown=${Math.round(clamped * 100)} raw=${volume} max=${max} ` +
-            `muted=${this._mixerStream.is_muted} streamVol=${this._mixerStream.volume} drag=${this._slider.dragging}`); // diagnostic (slider)
         if (volume < 1) {
             this._mixerStream.volume = 0;
             if (!this._mixerStream.is_muted)

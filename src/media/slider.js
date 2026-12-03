@@ -25,6 +25,7 @@ export class Slider {
         this._eventId = 0;
         this._fillTarget = -1;
         this._hoverLevel = null;
+        this._pendingLevel = null;
 
         this.hitArea = new St.Widget({
             reactive: true,
@@ -60,6 +61,16 @@ export class Slider {
         this.track.add_child(this.preview);
         this.hitArea.add_child(this.track);
         this.track.connect('notify::width', () => this._syncPreviewActors());
+        // A setValue can land while the island is mid-morph and the track is not mapped yet
+        // (e.g. a click on the idle-expanded volume slider waking it up): keep the level and
+        // apply it as soon as the track is back, so the fill never misses a click
+        this.track.connect('notify::mapped', () => {
+            if (!this.track.mapped || this._pendingLevel === null)
+                return;
+            const level = this._pendingLevel;
+            this._pendingLevel = null;
+            this.setValue(level);
+        });
 
         this.hitArea.connect('notify::hover', () => this._syncStyle());
         this.hitArea.connect('motion-event', (_actor, event) => this._syncPreview(event));
@@ -79,11 +90,11 @@ export class Slider {
     // level in [0, 1]; the fill always snaps — easing an allocation property like width is what
     // spams the "needs an allocation" Clutter warnings while the island relayouts
     setValue(level) {
-        if (!this.track.mapped)
+        if (!this.track.mapped || this.track.width <= 0) {
+            this._pendingLevel = level;
             return;
+        }
         const trackWidth = this.track.width;
-        if (trackWidth <= 0)
-            return;
         const targetWidth = Math.round(trackWidth * Math.max(0, Math.min(1, level)));
         if (targetWidth === this._fillTarget)
             return;
@@ -109,23 +120,21 @@ export class Slider {
         if (this._dragging || !this._grabActor)
             return;
         this._endDrag();
-        // Read the press position before clearing the hover state, and keep the last hover level
-        // when the press read is an outlier: the island can be mid-relayout when the press lands
-        // (it morphs on expand), and a stale actor transform then reads like a click on the far
-        // end of the track — the hover level was computed at the same pointer position
-        const pressLevel = this.valueFromEvent(event);
-        let level = pressLevel;
-        const fellBack = level !== null && this._hoverLevel !== null && Math.abs(level - this._hoverLevel) > 0.15;
-        if (fellBack)
+        // The island can be mid-relayout when the press lands, making the press read stale or
+        // unavailable; the last hover level was computed at the same pointer position and is the
+        // reliable fallback. The fill is applied right here, so a plain click moves it at once
+        let level = this.valueFromEvent(event);
+        if (level === null || (this._hoverLevel !== null && Math.abs(level - this._hoverLevel) > 0.15))
             level = this._hoverLevel;
-        this._diag(`press fellBack=${fellBack}`, event, level); // diagnostic (slider)
         this._dragging = true;
         this._grab = global.stage.grab(this._grabActor);
         this._eventId = this._grabActor.connect('event', (_actor, ev) => this._onDragEvent(ev));
         this._clearPreview();
         this._syncStyle();
-        if (level !== null)
+        if (level !== null) {
+            this.setValue(level);
             this._callbacks.onDrag(level);
+        }
     }
 
     _onDragEvent(ev) {
@@ -139,7 +148,6 @@ export class Slider {
                     return Clutter.EVENT_STOP;
                 }
                 const level = this.valueFromEvent(ev);
-                this._diag('drag-motion', ev, level); // diagnostic (slider)
                 if (level !== null)
                     this._callbacks.onDrag(level);
                 return Clutter.EVENT_STOP;
@@ -148,7 +156,6 @@ export class Slider {
                 type === Clutter.EventType.TOUCH_END || type === Clutter.EventType.TOUCH_CANCEL) {
                 if (type === Clutter.EventType.BUTTON_RELEASE) {
                     const level = this.valueFromEvent(ev);
-                    this._diag('drag-release', ev, level); // diagnostic (slider)
                     if (level !== null)
                         this._callbacks.onDrag(level);
                 }
@@ -216,17 +223,6 @@ export class Slider {
             actor.width = width;
     }
 
-    // diagnostic (slider): full geometry snapshot for one event, to chase the wrong press levels
-    _diag(tag, event, level) {
-        const [sx, sy] = event.get_coords();
-        const [ok, lx, ly] = this.track.transform_stage_point(sx, sy);
-        const [tx, ty] = this.track.get_transformed_position();
-        const [tw, th] = this.track.get_transformed_size();
-        console.log(`dynamic-island[slider]: ${tag} stage=(${sx},${sy}) tsp ok=${ok} local=(${lx},${ly}) ` +
-            `tPos=(${tx},${ty}) tSize=(${tw},${th}) trackW=${this.track.width} fill=${this._fillTarget} ` +
-            `hover=${this._hoverLevel} level=${level}`);
-    }
-
     _clearPreview() {
         this._setPreview(null);
     }
@@ -261,5 +257,6 @@ export class Slider {
         this._endDrag();
         this._grabActor = null;
         this._callbacks = null;
+        this._pendingLevel = null;
     }
 }
