@@ -13,6 +13,9 @@ import { VolumeControl } from '../media/volumeControl.js';
 
 const EQ_MAX_HEIGHT = 18;
 
+// Temporary diagnostics: identifies each island instance in the session log
+let instanceCounter = 0;
+
 export const Island = GObject.registerClass(
     class Island extends St.BoxLayout {
         _init(settings) {
@@ -27,6 +30,7 @@ export const Island = GObject.registerClass(
             this.layout_manager.orientation = Clutter.Orientation.VERTICAL;
             this._settings = settings;
             this._destroyed = false;
+            this._dbgId = ++instanceCounter;
             this._expanded = false;
             this._shown = false;
             this._timeline = null;
@@ -375,7 +379,7 @@ export const Island = GObject.registerClass(
             if (shown === this._shown)
                 return;
             this._shown = shown;
-            console.log(`dynamic-island: shown=${shown} music=${this._media.hasMusic} expanded=${this._expanded} mapped=${this.mapped}`);
+            console.log(`dynamic-island[i${this._dbgId}]: shown=${shown} music=${this._media.hasMusic} expanded=${this._expanded} mapped=${this.mapped}`);
             this.remove_all_transitions();
             if (shown) {
                 // Compute target position before showing so the entrance animation starts in place without jumping
@@ -404,6 +408,7 @@ export const Island = GObject.registerClass(
             if (this._destroyed || expanded === this._expanded)
                 return;
             this._expanded = expanded;
+            console.log(`dynamic-island[i${this._dbgId}]: expanded=${expanded} music=${this._media.hasMusic}`);
             if (expanded) {
                 this._holdPanel();
                 this._hover.startOutsideWatch();
@@ -473,15 +478,22 @@ export const Island = GObject.registerClass(
             const shiftTo = this._stateShift(to);
             this._anchorShift = shiftTo;
             this._applyGeometry(to);
-            if (!this.get_stage())
+            if (!this.get_stage()) {
+                console.log(`dynamic-island[i${this._dbgId}]: morph skipped (island not on stage)`);
                 return;
+            }
             const [, toWidth] = this.get_preferred_width(-1);
-            if (!this._shown || !fromWidth || !this.mapped)
+            if (!this._shown || !fromWidth || !this.mapped) {
+                console.log(`dynamic-island[i${this._dbgId}]: morph skipped (shown=${this._shown} fromWidth=${fromWidth} mapped=${this.mapped})`);
                 return;
+            }
 
             const [, toHeight] = this.get_preferred_height(toWidth);
-            if (toWidth === fromWidth && toHeight === fromHeight && to === fromLayout)
+            if (toWidth === fromWidth && toHeight === fromHeight && to === fromLayout) {
+                console.log(`dynamic-island[i${this._dbgId}]: morph skipped (no size change)`);
                 return;
+            }
+            console.log(`dynamic-island[i${this._dbgId}]: morph ${fromWidth}x${fromHeight} -> ${toWidth}x${toHeight} expanded=${this._expanded} music=${this._media.hasMusic}`);
             this._anchorShift = shiftFrom;
             this._applyGeometry(from, fromWidth, fromHeight);
 
@@ -505,6 +517,7 @@ export const Island = GObject.registerClass(
             timeline.connect('stopped', (_t, finished) => {
                 if (!finished || this._destroyed)
                     return;
+                console.log(`dynamic-island[i${this._dbgId}]: morph finished at ${toWidth}x${toHeight}`);
                 this._anchorShift = shiftTo;
                 this._applyGeometry(to);
                 this.set_size(-1, -1);
