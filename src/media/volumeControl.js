@@ -46,7 +46,7 @@ export class VolumeControl {
                 return Clutter.EVENT_PROPAGATE;
             }
             if (Math.abs(delta) >= 0.001)
-                this._setVolume(this._volLevel + delta, true);
+                this._setVolume(this._volLevel + delta);
             return Clutter.EVENT_STOP;
         });
 
@@ -159,10 +159,10 @@ export class VolumeControl {
             this._lastNonZeroVol = rawLevel;
         this._volLevel = muted ? 0 : rawLevel;
         this._volMuted = muted || this._volLevel === 0;
-        this._updateDisplay(true);
+        this._updateDisplay();
     }
 
-    _updateDisplay(animate) {
+    _updateDisplay() {
         if (this._destroyed)
             return;
         const pct = this._volMuted ? 0 : Math.round(this._volLevel * 100);
@@ -171,33 +171,16 @@ export class VolumeControl {
         const nextIcon = pct === 0 ? 'volume-x' : pct <= 35 ? 'volume-1' : 'volume-2';
         if (nextIcon !== this._volIconName) {
             this._volIconName = nextIcon;
-            if (animate && this.actor.visible && this._volIcon.mapped) {
-                this._volIcon.remove_all_transitions();
-                this._volIcon.ease({
-                    opacity: 75,
-                    duration: 75,
-                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-                    onComplete: () => {
-                        if (this._destroyed || this._volIconName !== nextIcon)
-                            return;
-                        this._volIcon.gicon = loadIcon(nextIcon);
-                        this._volIcon.ease({
-                            opacity: 255,
-                            duration: 105,
-                            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-                        });
-                    },
-                });
-            } else {
-                this._volIcon.remove_all_transitions();
-                this._volIcon.gicon = loadIcon(nextIcon);
-                this._volIcon.opacity = 255;
-            }
+            // Direct swap: one icon replaced by the other, with nothing in between — easing the
+            // opacity only dipped the icon towards the dark island background
+            this._volIcon.remove_all_transitions();
+            this._volIcon.gicon = loadIcon(nextIcon);
+            this._volIcon.opacity = 255;
         }
         this._applyFill();
     }
 
-    // The fill always snaps (see Slider.setValue); `animate` only softens the icon change
+    // The fill always snaps (see Slider.setValue)
     _applyFill() {
         if (this._destroyed)
             return;
@@ -214,7 +197,7 @@ export class VolumeControl {
             this._volPercentLabel.remove_style_class_name('di-vol-percent-active');
     }
 
-    _setVolume(level, animate = false) {
+    _setVolume(level) {
         if (this._destroyed)
             return;
         const clamped = Math.max(0, Math.min(1, level));
@@ -222,7 +205,7 @@ export class VolumeControl {
             this._lastNonZeroVol = clamped;
         this._volLevel = clamped;
         this._volMuted = clamped === 0;
-        this._updateDisplay(animate && !this._slider.dragging);
+        this._updateDisplay();
         if (!this._mixerStream || !this._mixerControl)
             return;
         const max = this._mixerControl.get_vol_max_norm();
