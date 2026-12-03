@@ -87,6 +87,16 @@ export function buildControlsGroup(settings) {
         settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
         controls.add(row);
     }
+    controls.add(createChoiceRow(
+        settings,
+        'controls-layout',
+        _('Shuffle and loop buttons'),
+        [
+            ['split', _('Split (one on each side)')],
+            ['left', _('Stacked on the left')],
+            ['right', _('Stacked on the right')],
+        ]
+    ));
     return controls;
 }
 

@@ -13,6 +13,16 @@
 .di-btn-sm { padding: 5px; }
 .di-btn-shuffle { margin-right: 2px; }
 .di-btn-loop { margin-left: 2px; }
+.di-btn-stack { spacing: 0; }
+.di-btn-stack .di-btn-sm { padding: 3px; transition-duration: 160ms; }
+.di-btn-stack .di-btn-sm StIcon { icon-size: 13px; }
+/* Linked pair: fully round outside, straight where the two meet — same pill radius as a lone
+   button, so the shape change between the two states is the only thing that moves */
+.di-btn-linked-top { border-radius: 999px 999px 0 0; }
+.di-btn-linked-bottom { border-radius: 0 0 999px 999px; }
+/* A touch more air than in the split layout, so the stacked pair reads as its own group */
+.di-stack-left { margin-right: 4px; }
+.di-stack-right { margin-left: 4px; }
 .di-btn-sm StIcon { icon-size: 14px; color: rgba(255,255,255,0.72); }
 .di-btn-sm:hover StIcon { color: #fff; }
 .di-btn-active { background-color: rgba(255,255,255,0.18); }
@@ -28,5 +38,7 @@
 .di-vol-track-active { background-color: #3a3a3c; }
 .di-vol-fill { border-radius: 999px; background-color: rgba(255,255,255,0.92); }
 .di-vol-track-active .di-vol-fill { background-color: #fff; }
+.di-vol-fill-preview { border-radius: 999px; background-color: rgba(255,255,255,0.2); }
+.di-vol-fill-ghost { border-radius: 999px; background-color: rgba(0,0,0,0.25); }
 .di-vol-percent { color: rgba(255,255,255,0.62); font-size: 8.5pt; font-weight: 600; font-feature-settings: "tnum"; min-width: 36px; text-align: right; }
 .di-vol-percent-active { color: rgba(255,255,255,0.88); }

@@ -134,6 +134,7 @@ export const Island = GObject.registerClass(
                 'changed::show-seekbar', () => this._refresh(),
                 'changed::show-shuffle', () => this._media.syncControls(),
                 'changed::show-loop', () => this._media.syncControls(),
+                'changed::controls-layout', () => this._media.syncControls(),
                 'changed::eq-style', () => {
                     this._visualizer.syncStyle();
                     this._refresh();

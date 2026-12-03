@@ -138,7 +138,8 @@ function methodCall(conn, sender, path, iface, method, params, invocation) {
     }
     invocation.return_value(null);
     if (seeked) {
-        conn.emit_signal(null, PATH, PLAYER, 'Seeked', new GLib.Variant('x', [Math.round(state.position)]));
+        // Signal parameters are always a tuple, even for a single value
+        conn.emit_signal(null, PATH, PLAYER, 'Seeked', new GLib.Variant('(x)', [Math.round(state.position)]));
     } else if (iface === PLAYER) {
         emitChange(['PlaybackStatus', 'Metadata']);
     }

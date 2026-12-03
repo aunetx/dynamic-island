@@ -1,5 +1,18 @@
 import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
+
+// FixedLayout that keeps the container's preferred width at zero: the fill and hover layers are
+// hand-positioned inside the track, and their widths must never feed back into the row's
+// preferred size — the island sizes itself to its content, so a wider fill would ask for a wider
+// island, which would widen the track, which would recompute a wider fill, and so on (the same
+// loop in reverse made the fill collapse towards zero while its value stayed correct)
+const TrackLayout = GObject.registerClass(
+    class TrackLayout extends Clutter.FixedLayout {
+        vfunc_get_preferred_width(_container, _forHeight) {
+            return [0, 0];
+        }
+    });
 
 // Horizontal track-and-fill slider shared by the volume and seek controls. Dragging grabs the
 // pointer through grabActor, so motion outside the island keeps updating the value.
@@ -11,6 +24,8 @@ export class Slider {
         this._grab = null;
         this._eventId = 0;
         this._fillTarget = -1;
+        this._hoverLevel = null;
+        this._pendingLevel = null;
 
         this.hitArea = new St.Widget({
             reactive: true,
@@ -21,7 +36,10 @@ export class Slider {
             text_direction: Clutter.TextDirection.LTR,
             layout_manager: new Clutter.BinLayout(),
         });
-        this.track = new St.BoxLayout({
+        // Fixed layout: the layers are positioned by hand, and the layout manager hides their
+        // widths from the row's preferred size (see TrackLayout) — the track only ever gets its
+        // width from the row's own layout, never from what it paints inside
+        this.track = new St.Widget({
             style_class: 'di-vol-track',
             x_expand: true,
             x_align: Clutter.ActorAlign.FILL,
@@ -29,12 +47,34 @@ export class Slider {
             y_align: Clutter.ActorAlign.CENTER,
             clip_to_allocation: true,
             text_direction: Clutter.TextDirection.LTR,
+            layout_manager: new TrackLayout(),
         });
-        this.fill = new St.Widget({ style_class: 'di-vol-fill', x_expand: false, y_expand: true, width: 0 });
+        // Three full-track layers stacked on top of each other, each doing its own job: the track
+        // paints the background, the fill paints the active value, and the hover layer paints
+        // from the left edge up to the pointer position, on top of both — so only what a click
+        // would change stands out, without any side-by-side segment syncing. When the pointer is
+        // past the fill the layer marks what would be added, and before it, it dims what would
+        // be removed; the same actor just switches between the two colors
+        this.fill = new St.Widget({ style_class: 'di-vol-fill', x: 0, y: 0, width: 0, height: 6 });
+        this.preview = new St.Widget({ style_class: 'di-vol-fill-preview', x: 0, y: 0, width: 0, height: 6, opacity: 0 });
         this.track.add_child(this.fill);
+        this.track.add_child(this.preview);
         this.hitArea.add_child(this.track);
+        this.track.connect('notify::width', () => this._syncPreviewActors());
+        // A setValue can land while the island is mid-morph and the track is not mapped yet
+        // (e.g. a click on the idle-expanded volume slider waking it up): keep the level and
+        // apply it as soon as the track is back, so the fill never misses a click
+        this.track.connect('notify::mapped', () => {
+            if (!this.track.mapped || this._pendingLevel === null)
+                return;
+            const level = this._pendingLevel;
+            this._pendingLevel = null;
+            this.setValue(level);
+        });
 
         this.hitArea.connect('notify::hover', () => this._syncStyle());
+        this.hitArea.connect('motion-event', (_actor, event) => this._syncPreview(event));
+        this.hitArea.connect('leave-event', () => this._clearPreview());
         this.hitArea.connect('button-press-event', (_actor, event) => {
             if (event.get_button() !== Clutter.BUTTON_PRIMARY)
                 return Clutter.EVENT_PROPAGATE;
@@ -47,49 +87,52 @@ export class Slider {
         return this._dragging;
     }
 
-    // level in [0, 1]; animate eases the fill while idle, otherwise it snaps
-    setValue(level, animate) {
-        if (!this.track.mapped)
+    // level in [0, 1]; the fill always snaps — easing an allocation property like width is what
+    // spams the "needs an allocation" Clutter warnings while the island relayouts
+    setValue(level) {
+        if (!this.track.mapped || this.track.width <= 0) {
+            this._pendingLevel = level;
             return;
+        }
         const trackWidth = this.track.width;
-        if (trackWidth <= 0)
-            return;
         const targetWidth = Math.round(trackWidth * Math.max(0, Math.min(1, level)));
         if (targetWidth === this._fillTarget)
             return;
         this._fillTarget = targetWidth;
-        if (animate && this.hitArea.visible && !this._dragging) {
-            this.fill.ease({
-                width: targetWidth,
-                duration: 170,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            });
-        } else {
-            this.fill.remove_all_transitions();
-            this.fill.width = targetWidth;
-        }
+        this.fill.remove_all_transitions();
+        this.fill.width = targetWidth;
+        this._syncPreviewActors();
     }
 
-    // Level under the pointer for this event, or null when the track has no size yet
+    // Level under the pointer for this event, or null when the track has no size yet.
+    // transform_stage_point folds the whole current transform into one read, so the pointer
+    // position and the track geometry can never disagree the way separate stage-space reads do
     valueFromEvent(event) {
         const [stageX] = event.get_coords();
-        const [trackX] = this.track.get_transformed_position();
-        const [transformedW] = this.track.get_transformed_size();
-        const width = transformedW > 0 ? transformedW : this.track.width;
-        if (width <= 0)
+        const [ok, localX] = this.track.transform_stage_point(stageX, 0);
+        const width = this.track.width;
+        if (!ok || width <= 0)
             return null;
-        return Math.max(0, Math.min(1, (stageX - trackX) / width));
+        return Math.max(0, Math.min(1, localX / width));
     }
 
     startDrag(event) {
-        if (this._dragging || !this._grabActor)
+        // A lost release must never swallow the next press
+        if (this._dragging)
+            this._endDrag();
+        if (!this._grabActor)
             return;
-        this._endDrag();
+        // The strip follows the press right away: the level comes from the press itself, with the
+        // last hover level as fallback when the track has no usable geometry yet. It is applied
+        // before the grab and the style change, so nothing can get in its way
+        const level = this.valueFromEvent(event) ?? this._hoverLevel;
+        if (level !== null)
+            this.setValue(level);
         this._dragging = true;
         this._grab = global.stage.grab(this._grabActor);
         this._eventId = this._grabActor.connect('event', (_actor, ev) => this._onDragEvent(ev));
+        this._clearPreview();
         this._syncStyle();
-        const level = this.valueFromEvent(event);
         if (level !== null)
             this._callbacks.onDrag(level);
     }
@@ -130,8 +173,64 @@ export class Slider {
         return Clutter.EVENT_PROPAGATE;
     }
 
+    // Shows, from the pointer position alone, what a click would change
+    _syncPreview(event) {
+        if (this._dragging)
+            return;
+        this._setPreview(this.valueFromEvent(event));
+    }
+
+    _setPreview(level) {
+        const had = this._hoverLevel != null;
+        const has = level != null;
+        this._hoverLevel = level;
+        this._syncPreviewActors();
+        if (has === had)
+            return;
+        // The layer itself follows the pointer instantly — easing it on every motion event read
+        // as lag — so the animation is only this short fade when it appears or disappears
+        this.preview.remove_all_transitions();
+        this.preview.ease({
+            opacity: has ? 255 : 0,
+            duration: 120,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+        });
+    }
+
+    // Sizes the hover layer from the pointer position; a null level collapses it, hiding it.
+    // Past the fill it uses the light "would add" color, before it the dim "would remove" one
+    _syncPreviewActors() {
+        if (!this.track.mapped)
+            return;
+        const trackWidth = this.track.width;
+        if (trackWidth <= 0 || this._fillTarget < 0)
+            return;
+        const level = this._dragging ? null : this._hoverLevel;
+        const hovered = level == null
+            ? 0
+            : Math.round(trackWidth * Math.max(0, Math.min(1, level)));
+        const gain = level == null || hovered >= this._fillTarget;
+        const styleClass = gain ? 'di-vol-fill-preview' : 'di-vol-fill-ghost';
+        if (this.preview.style_class !== styleClass)
+            this.preview.style_class = styleClass;
+        this._place(this.preview, 0, hovered);
+    }
+
+    _place(actor, x, width) {
+        if (actor.x !== x)
+            actor.x = x;
+        if (actor.width !== width)
+            actor.width = width;
+    }
+
+    _clearPreview() {
+        this._setPreview(null);
+    }
+
     _syncStyle() {
-        const active = this.hitArea.hover || this._dragging;
+        // While hovering the preview shows what would change; the whole track only lights up
+        // once the value is actually being dragged
+        const active = this._dragging;
         if (active)
             this.track.add_style_class_name('di-vol-track-active');
         else
@@ -158,5 +257,6 @@ export class Slider {
         this._endDrag();
         this._grabActor = null;
         this._callbacks = null;
+        this._pendingLevel = null;
     }
 }

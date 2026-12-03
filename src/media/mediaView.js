@@ -2,7 +2,6 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Graphene from 'gi://Graphene';
-import Meta from 'gi://Meta';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -33,7 +32,7 @@ export class MediaView {
         this._seekTimerId = 0;
         this._seekProxy = null;
         this._seekFillIdleId = 0;
-        this._seekUILaterId = 0;
+        this._seekGraceUntil = 0;
 
         this.artActor = new St.Bin({ style_class: 'di-art', pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }) });
 
@@ -79,6 +78,14 @@ export class MediaView {
         this.textActor.add_child(this.artistActor);
 
         this.controlsActor = new St.BoxLayout({ visible: false, y_align: Clutter.ActorAlign.CENTER });
+        // Vertical group that gathers the shuffle and loop buttons when they share one side
+        // of the playback buttons (see _layoutControls); empty and detached in the split layout
+        this._toggleStack = new St.BoxLayout({
+            style_class: 'di-btn-stack',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        // St.BoxLayout has `vertical` up to GNOME 47 and `orientation` from 48
+        this._toggleStack.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         this._shuffleButton = this._button('shuffle', () => this._toggleShuffle(), true);
         this._shuffleButton.add_style_class_name('di-btn-shuffle');
         this.controlsActor.add_child(this._shuffleButton);
@@ -92,6 +99,10 @@ export class MediaView {
         this._loopButton = this._button('repeat', () => this._toggleLoop(), true);
         this._loopButton.add_style_class_name('di-btn-loop');
         this.controlsActor.add_child(this._loopButton);
+        // Hovering either toggle can change how the stacked pair is shaped (see _syncToggleShape)
+        for (const button of [this._shuffleButton, this._loopButton])
+            button.connectObject('notify::hover', () => this._syncToggleShape(), this);
+        this._layoutControls();
 
         // Seekbar, using the same track-and-fill UI as the volume control
         this.seekActor = new St.BoxLayout({
@@ -106,7 +117,7 @@ export class MediaView {
         this._seekSlider = new Slider(this._callbacks.grabActor, {
             onDrag: level => {
                 this._seekLevel = level;
-                this._seekSlider.setValue(level, false);
+                this._seekSlider.setValue(level);
             },
             onDragEnd: () => this._commitSeek(),
         });
@@ -129,7 +140,7 @@ export class MediaView {
             if (this.seekActor.mapped) {
                 this._scheduleSeekFill();
                 // The cached position can be up to a second old: re-read it as the bar appears
-                this._refreshPosition(false);
+                this._refreshPosition();
             }
         });
     }
@@ -265,9 +276,10 @@ export class MediaView {
             this._seekProxy = proxy;
             proxy?.connectObject('g-signal', (_p, _sender, signal) => {
                 if (signal === 'Seeked')
-                    this._refreshPosition(false);
+                    this._refreshPosition();
             }, this);
             this._positionUs = 0;
+            this._seekGraceUntil = 0;
         }
         const shuffle = proxy?.get_cached_property('Shuffle') ?? null;
         const loop = proxy?.get_cached_property('LoopStatus') ?? null;
@@ -280,8 +292,9 @@ export class MediaView {
         this._trackId = metadata?.['mpris:trackid']?.deepUnpack() ?? null;
         this._lengthUs = metadata?.['mpris:length']?.deepUnpack() ?? 0;
         this._syncControls();
-        this._updateSeekUI(false);
-        this._refreshPosition(false);
+        this._applySeekFill();
+        this._updateSeekLabels();
+        this._refreshPosition();
         this.syncSeekTimer();
     }
 
@@ -292,6 +305,7 @@ export class MediaView {
     }
 
     _syncControls() {
+        this._layoutControls();
         this._shuffleButton.visible = this._hasMusic && this._settings.get_boolean('show-shuffle') && this._canShuffle;
         this._loopButton.visible = this._hasMusic && this._settings.get_boolean('show-loop') && this._canLoop;
         if (this._shuffle)
@@ -303,6 +317,83 @@ export class MediaView {
             this._loopButton.add_style_class_name('di-btn-active');
         else
             this._loopButton.remove_style_class_name('di-btn-active');
+        // An empty stack would still reserve its margin, so only show it with a visible toggle
+        this._toggleStack.visible = this._shuffleButton.visible || this._loopButton.visible;
+        this._syncToggleShape();
+    }
+
+    // Shapes the stacked toggles: each one keeps its full round pill on its own, and the pair
+    // takes the Adwaita linked look — round outside, straight where the two meet — when both are
+    // toggled on, or when one is on and either of the two is hovered, so they read as one group.
+    // In the split layout the buttons sit apart and never link. The theme's transition-duration
+    // eases the shape change; toggling only swaps a class, so no size or layout ever changes
+    _syncToggleShape() {
+        if (this._destroyed || !this._settings)
+            return;
+        const stacked = this._settings.get_string('controls-layout') !== 'split';
+        const shuffleOn = this._shuffleButton.visible && this._shuffle;
+        const loopOn = this._loopButton.visible && this._loopStatus !== 'None';
+        // Linked only when both are on, or when the OFF one is the hovered one — hovering the
+        // single active toggle keeps both pills fully round
+        const linked = stacked
+            && ((shuffleOn && loopOn)
+                || (shuffleOn && !loopOn && this._loopButton.hover)
+                || (loopOn && !shuffleOn && this._shuffleButton.hover));
+        for (const [button, cls] of [[this._shuffleButton, 'di-btn-linked-top'], [this._loopButton, 'di-btn-linked-bottom']]) {
+            if (linked)
+                button.add_style_class_name(cls);
+            else
+                button.remove_style_class_name(cls);
+        }
+    }
+
+    // The shuffle and loop buttons sit one on each side of the playback buttons, or gathered
+    // in a vertical stack on the chosen side. Rearranges the row in place, so a live layout
+    // change never rebuilds the buttons or loses their state.
+    _layoutControls() {
+        if (this._destroyed)
+            return;
+        const mode = this._settings.get_string('controls-layout');
+        const stacked = mode !== 'split';
+        const stack = this._toggleStack;
+        const controls = this.controlsActor;
+        // Move the toggles in or out of the stack; inside it shuffle stays above loop, matching
+        // their left-to-right order in the split layout
+        for (const button of [this._shuffleButton, this._loopButton]) {
+            const inStack = button.get_parent() === stack;
+            if (stacked === inStack)
+                continue;
+            button.get_parent()?.remove_child(button);
+            if (stacked)
+                stack.add_child(button);
+        }
+        const order = stacked
+            ? (mode === 'left'
+                ? [stack, this._prevButton, this._playButton, this._nextButton]
+                : [this._prevButton, this._playButton, this._nextButton, stack])
+            : [this._shuffleButton, this._prevButton, this._playButton, this._nextButton, this._loopButton];
+        for (let i = 0; i < order.length; i++) {
+            const actor = order[i];
+            if (actor.get_parent() === controls && controls.get_child_at_index(i) === actor)
+                continue;
+            actor.get_parent()?.remove_child(actor);
+            controls.insert_child_at_index(actor, i);
+        }
+        // The 2px gap to the neighbours comes from the stack's own margin when stacked, and from
+        // each button's margin in the split layout; the pair inside the stack keeps the same rhythm
+        for (const [button, cls] of [[this._shuffleButton, 'di-btn-shuffle'], [this._loopButton, 'di-btn-loop']]) {
+            if (stacked)
+                button.remove_style_class_name(cls);
+            else
+                button.add_style_class_name(cls);
+        }
+        stack.remove_style_class_name('di-stack-left');
+        stack.remove_style_class_name('di-stack-right');
+        if (stacked) {
+            stack.add_style_class_name(mode === 'left' ? 'di-stack-left' : 'di-stack-right');
+        } else if (stack.get_parent()) {
+            stack.get_parent().remove_child(stack);
+        }
     }
 
     _setProperty(name, value) {
@@ -324,32 +415,23 @@ export class MediaView {
         this._setProperty('LoopStatus', new GLib.Variant('s', this._loopStatus));
     }
 
-    _applySeekFill(animate) {
+    _applySeekFill() {
         if (this._destroyed)
             return;
         const level = this._lengthUs > 0 ? this._positionUs / this._lengthUs : 0;
-        this._seekSlider.setValue(level, animate);
+        // Never fight the pointer: while dragging, the fill follows onDrag only
+        if (this._seekSlider.dragging)
+            return;
+        this._seekSlider.setValue(level);
     }
 
     // Like the volume control, the fill must only be applied once the new allocation is known
     _scheduleSeekFill() {
-        if (this._destroyed || this._seekFillIdleId)
+        if (this._destroyed || this._seekFillIdleId || this._seekSlider.dragging)
             return;
         this._seekFillIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._seekFillIdleId = 0;
-            this._applySeekFill(false);
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    // Applies position changes right before the next redraw, so actors are never resized mid-frame
-    _updateSeekUI(animate) {
-        if (this._destroyed || this._seekUILaterId)
-            return;
-        this._seekUILaterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
-            this._seekUILaterId = 0;
-            this._applySeekFill(animate);
-            this._updateSeekLabels();
+            this._applySeekFill();
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -374,7 +456,11 @@ export class MediaView {
 
     _commitSeek() {
         this._positionUs = Math.round(this._seekLevel * this._lengthUs);
-        this._updateSeekUI(false);
+        // Players lag behind a seek: ignore the stale Position reads that arrive in the next
+        // moment, they would snap the bar back to the pre-seek value
+        this._seekGraceUntil = GLib.get_monotonic_time() + 1_500_000;
+        this._applySeekFill();
+        this._updateSeekLabels();
         const proxy = this._player?._playerProxy;
         if (!proxy || !this._trackId || this._lengthUs <= 0)
             return;
@@ -384,7 +470,7 @@ export class MediaView {
     }
 
     // Players rarely signal position changes, so the position is read on demand
-    _refreshPosition(animate) {
+    _refreshPosition() {
         const proxy = this._player?._playerProxy;
         if (!proxy || !this._canSeek || this._seekSlider.dragging)
             return;
@@ -395,8 +481,11 @@ export class MediaView {
                     const [value] = p.call_finish(res).deepUnpack();
                     if (this._destroyed || this._seekSlider.dragging)
                         return;
+                    if (GLib.get_monotonic_time() < this._seekGraceUntil)
+                        return;
                     this._positionUs = value.get_int64();
-                    this._updateSeekUI(animate);
+                    this._applySeekFill();
+                    this._updateSeekLabels();
                 } catch {
                     // The player may vanish between the call and the reply
                 }
@@ -410,7 +499,7 @@ export class MediaView {
         const wanted = this.seekable && this._playing && this.seekActor.visible;
         if (wanted && !this._seekTimerId) {
             this._seekTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-                this._refreshPosition(true);
+                this._refreshPosition();
                 return GLib.SOURCE_CONTINUE;
             });
         } else if (!wanted && this._seekTimerId) {
@@ -575,6 +664,8 @@ export class MediaView {
 
     destroy() {
         this._destroyed = true;
+        this._shuffleButton.disconnectObject(this);
+        this._loopButton.disconnectObject(this);
         this._artCancellable.cancel();
         this.artActor.remove_transition('di-spin');
         if (this._seekTimerId) {
@@ -584,10 +675,6 @@ export class MediaView {
         if (this._seekFillIdleId) {
             GLib.source_remove(this._seekFillIdleId);
             this._seekFillIdleId = 0;
-        }
-        if (this._seekUILaterId) {
-            global.compositor.get_laters().remove(this._seekUILaterId);
-            this._seekUILaterId = 0;
         }
         this._seekProxy?.disconnectObject(this);
         this._seekProxy = null;
