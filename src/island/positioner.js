@@ -1,17 +1,17 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 export class Positioner {
-    constructor(island, topRow, settings, callbacks) {
+    constructor(island, settings, callbacks) {
         this._island = island;
-        this._topRow = topRow;
         this._settings = settings;
         this._callbacks = callbacks;
         this._destroyed = false;
         this._slot = null;
-        this._repositionIdleId = 0;
+        this._repositionLaterId = 0;
 
         // Gap the clock shows through
         this.notchActor = new St.Widget({ visible: false, x_expand: true });
@@ -39,8 +39,9 @@ export class Positioner {
             return;
         this._callbacks.onBeforeReplace();
 
-        // Empty slot: the notch island sits behind the clock, so it takes no room in the top bar
-        this._slot = new St.Widget({ width: 0 });
+        // Empty slot: the notch island sits behind the clock, so it takes no room in the top bar.
+        // A fixed layout guarantees no layout manager ever overrides the island's fixed position
+        this._slot = new St.Widget({ width: 0, layout_manager: new Clutter.FixedLayout() });
         Main.panel._centerBox.insert_child_at_index(this._slot, 0);
         this._slot.add_child(this._island);
 
@@ -48,6 +49,13 @@ export class Positioner {
         const sync = () => this.scheduleReposition();
         // notify::allocation also covers clock moves that change neither x nor width
         clock.connectObject('notify::allocation', sync, this);
+        // Panel rebuilds can re-insert the clock (or otherwise reorder the box) so that our slot
+        // lands AFTER it: the pill then paints above the clock and is pushed a clock-width aside.
+        // Watch the slot to restore the order and re-anchor as soon as anything moves it
+        this._slot.connectObject('notify::allocation', () => this._syncSlot(clock), this);
+        // A player can appear while the session is still starting up: reposition once the panel
+        // itself has been allocated, as its height may still have been 0 when the island showed
+        Main.panel.connectObject('notify::allocation', sync, this);
         const dateMenu = Main.panel.statusArea.dateMenu;
         dateMenu.connectObject('notify::hover', () => this._callbacks.onHover(), this);
         dateMenu.menu.connectObject('open-state-changed', () => this._callbacks.onHover(), this);
@@ -66,12 +74,13 @@ export class Positioner {
         this._callbacks.onAfterReplace();
     }
 
-    // Defer repositioning past Clutter's allocation cycle to avoid invalidating stage views mid-allocation
+    // Defer repositioning to just before the next redraw: laters run after the frame's allocation
+    // cycle, so the clock and island values read here are never one frame behind (an idle could be)
     scheduleReposition() {
-        if (this._destroyed || this._repositionIdleId)
+        if (this._destroyed || this._repositionLaterId)
             return;
-        this._repositionIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-            this._repositionIdleId = 0;
+        this._repositionLaterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this._repositionLaterId = 0;
             this.reposition();
             return GLib.SOURCE_REMOVE;
         });
@@ -80,13 +89,17 @@ export class Positioner {
     reposition() {
         if (this._destroyed || !this._island.get_stage())
             return;
-        const w = this._island.visible && this._island.width > 0
-            ? this._island.width
-            : this._island.get_preferred_width(-1)[1];
-        const h = this._island.visible && this._island.height > 0
-            ? this._island.height
-            : this._island.get_preferred_height(w)[1];
+        // While morphing, the live size is the interpolated truth; at rest, use the preferred
+        // size, as the island's size can be stale after a morph cut short by hiding the island
+        const [w, h] = this._callbacks.isMorphing() && this._island.visible
+            ? [this._island.width, this._island.height]
+            : this._preferredSize();
         this.repositionForSize(w, h);
+    }
+
+    _preferredSize() {
+        const w = this._island.get_preferred_width(-1)[1];
+        return [w, this._island.get_preferred_height(w)[1]];
     }
 
     repositionForSize(w, h) {
@@ -98,13 +111,32 @@ export class Positioner {
             this.notchActor.width = this._gapWidth(clock);
         const gapAligned = this.notchActor.visible && this._island.visible && !this._callbacks.isMorphing();
         const anchor = gapAligned
-            ? this._topRow.x + this.notchActor.x + this.notchActor.width / 2
+            ? this._callbacks.getGapCenter()
             : w / 2 + this._callbacks.getAnchorShift();
         // A notch-like rest hangs flush from the top edge; when it is on, the expanded island hangs
         // from there too (its height exceeds the panel's), so the top stays stuck during morphs
         const flush = this._settings.get_boolean('rest-notch');
         const y = flush ? 0 : Math.max(0, Math.floor((Main.panel.height - h) / 2));
-        this._setPosition(Math.round(clock.x + clock.width / 2 - this._slot.x - anchor), y);
+        // Anchor in stage coordinates: this never depends on the clock and the slot sharing a
+        // parent frame, as reading their local x would, and any intermediate container cancels out
+        const clockX = clock.get_transformed_position()[0];
+        const slotX = this._slot.get_transformed_position()[0];
+        const x = Math.round(clockX + clock.width / 2 - slotX - anchor);
+        this._setPosition(x, y);
+    }
+
+    _syncSlot(clock) {
+        if (this._destroyed || !this._slot)
+            return;
+        const box = this._slot.get_parent();
+        if (!box)
+            return;
+        const children = box.get_children();
+        const slotIndex = children.indexOf(this._slot);
+        const clockIndex = children.indexOf(clock);
+        if (clockIndex !== -1 && slotIndex > clockIndex)
+            box.set_child_below_sibling(this._slot, clock);
+        this.scheduleReposition();
     }
 
     // Detached before super.destroy() so Island can destroy its parent slot safely afterwards
@@ -116,14 +148,15 @@ export class Positioner {
 
     destroy() {
         this._destroyed = true;
-        if (this._repositionIdleId) {
-            GLib.Source.remove(this._repositionIdleId);
-            this._repositionIdleId = 0;
+        if (this._repositionLaterId) {
+            global.compositor.get_laters().remove(this._repositionLaterId);
+            this._repositionLaterId = 0;
         }
+        Main.panel.disconnectObject(this);
         this._disconnectDateMenu();
+        this._slot?.disconnectObject(this);
         this._slot = null;
         this._island = null;
-        this._topRow = null;
         this._settings = null;
         this._callbacks = null;
     }

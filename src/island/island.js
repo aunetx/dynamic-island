@@ -48,9 +48,16 @@ export const Island = GObject.registerClass(
             this._topRow = new St.BoxLayout({ x_expand: true, y_align: Clutter.ActorAlign.CENTER });
             this.add_child(this._topRow);
 
-            this._positioner = new Positioner(this, this._topRow, settings, {
+            this._positioner = new Positioner(this, settings, {
                 isMorphing: () => !!this._timeline || this._inMorph,
                 getAnchorShift: () => this._anchorShift,
+                // Gap centre from island's left edge, from the layout state instead of the notch's
+                // laid-out x: the notch is hidden while expanded, so its allocated x goes stale
+                getGapCenter: () => {
+                    const pad = this._geometry.padding;
+                    const art = this._media.artActor.visible ? this._geometry.artSize + this._geometry.spacing : 0;
+                    return pad[3] + art + this._positioner.notchActor.width / 2;
+                },
                 isShown: () => this._shown,
                 onHover: () => this._hover.onHover(),
                 onBeforeReplace: () => {
@@ -104,6 +111,14 @@ export const Island = GObject.registerClass(
             this._volume.init();
 
             this.connect('notify::hover', () => this._hover.onHover());
+            // A morph cut short by hiding the island would freeze its timeline (it cannot advance
+            // while unmapped) and keep the positioner in its morphing mode forever
+            this.connect('notify::mapped', () => {
+                if (!this.mapped && this._timeline) {
+                    this._timeline.stop();
+                    this._timeline = null;
+                }
+            });
             this.connect('destroy', () => this._onDestroy());
             // Only matters when the rest height is 0 (follow the top bar): rebuild layouts when its height changes
             Main.panel.connectObject('notify::height', () => {
