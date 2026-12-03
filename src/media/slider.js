@@ -117,8 +117,6 @@ export class Slider {
     }
 
     startDrag(event) {
-        // TEMPORARY diagnostic — remove before merge
-        console.log(`dynamic-island[slider]: press dragging=${this._dragging} mapped=${this.track.mapped} w=${Math.round(this.track.width)} hover=${this._hoverLevel}`);
         // A lost release must never swallow the next press
         if (this._dragging)
             this._endDrag();
@@ -128,11 +126,8 @@ export class Slider {
         // last hover level as fallback when the track has no usable geometry yet. It is applied
         // before the grab and the style change, so nothing can get in its way
         const level = this.valueFromEvent(event) ?? this._hoverLevel;
-        if (level !== null) {
+        if (level !== null)
             this.setValue(level);
-            // TEMPORARY diagnostic — remove before merge
-            console.log(`dynamic-island[slider]: press applied level=${level.toFixed(3)} fill=${Math.round(this.fill.width)}`);
-        }
         this._dragging = true;
         this._grab = global.stage.grab(this._grabActor);
         this._eventId = this._grabActor.connect('event', (_actor, ev) => this._onDragEvent(ev));

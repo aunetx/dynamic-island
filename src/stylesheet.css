@@ -20,8 +20,9 @@
    button, so the shape change between the two states is the only thing that moves */
 .di-btn-linked-top { border-radius: 999px 999px 0 0; }
 .di-btn-linked-bottom { border-radius: 0 0 999px 999px; }
-.di-stack-left { margin-right: 2px; }
-.di-stack-right { margin-left: 2px; }
+/* A touch more air than in the split layout, so the stacked pair reads as its own group */
+.di-stack-left { margin-right: 4px; }
+.di-stack-right { margin-left: 4px; }
 .di-btn-sm StIcon { icon-size: 14px; color: rgba(255,255,255,0.72); }
 .di-btn-sm:hover StIcon { color: #fff; }
 .di-btn-active { background-color: rgba(255,255,255,0.18); }

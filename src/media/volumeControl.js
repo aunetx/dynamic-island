@@ -168,7 +168,7 @@ export class VolumeControl {
         const pct = this._volMuted ? 0 : Math.round(this._volLevel * 100);
         this._volPercentLabel.text = _('%d%%').format(pct);
         this._volMuteBtn.accessible_name = _(pct === 0 ? 'Unmute' : 'Mute');
-        const nextIcon = pct === 0 ? 'volume-x' : pct <= 35 ? 'volume-1' : 'volume-2';
+        const nextIcon = pct === 0 ? 'volume-x' : pct <= 50 ? 'volume-1' : 'volume-2';
         if (nextIcon !== this._volIconName) {
             this._volIconName = nextIcon;
             // Direct swap: one icon replaced by the other, with nothing in between — easing the
