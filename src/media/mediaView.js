@@ -2,7 +2,6 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Graphene from 'gi://Graphene';
-import Meta from 'gi://Meta';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -33,7 +32,7 @@ export class MediaView {
         this._seekTimerId = 0;
         this._seekProxy = null;
         this._seekFillIdleId = 0;
-        this._seekUILaterId = 0;
+        this._seekGraceUntil = 0;
 
         this.artActor = new St.Bin({ style_class: 'di-art', pivot_point: new Graphene.Point({ x: 0.5, y: 0.5 }) });
 
@@ -118,6 +117,7 @@ export class MediaView {
         this._seekSlider = new Slider(this._callbacks.grabActor, {
             onDrag: level => {
                 this._seekLevel = level;
+                console.log(`dynamic-island[slider]: seek onDrag level=${level.toFixed(3)}`); // diagnostic (slider)
                 this._seekSlider.setValue(level);
             },
             onDragEnd: () => this._commitSeek(),
@@ -280,6 +280,7 @@ export class MediaView {
                     this._refreshPosition();
             }, this);
             this._positionUs = 0;
+            this._seekGraceUntil = 0;
         }
         const shuffle = proxy?.get_cached_property('Shuffle') ?? null;
         const loop = proxy?.get_cached_property('LoopStatus') ?? null;
@@ -292,7 +293,8 @@ export class MediaView {
         this._trackId = metadata?.['mpris:trackid']?.deepUnpack() ?? null;
         this._lengthUs = metadata?.['mpris:length']?.deepUnpack() ?? 0;
         this._syncControls();
-        this._updateSeekUI();
+        this._applySeekFill();
+        this._updateSeekLabels();
         this._refreshPosition();
         this.syncSeekTimer();
     }
@@ -332,9 +334,12 @@ export class MediaView {
         const stacked = this._settings.get_string('controls-layout') !== 'split';
         const shuffleOn = this._shuffleButton.visible && this._shuffle;
         const loopOn = this._loopButton.visible && this._loopStatus !== 'None';
+        // Linked only when both are on, or when the OFF one is the hovered one — hovering the
+        // single active toggle keeps both pills fully round
         const linked = stacked
             && ((shuffleOn && loopOn)
-                || ((shuffleOn || loopOn) && (this._shuffleButton.hover || this._loopButton.hover)));
+                || (shuffleOn && !loopOn && this._loopButton.hover)
+                || (loopOn && !shuffleOn && this._shuffleButton.hover));
         for (const [button, cls] of [[this._shuffleButton, 'di-btn-linked-top'], [this._loopButton, 'di-btn-linked-bottom']]) {
             if (linked)
                 button.add_style_class_name(cls);
@@ -415,28 +420,22 @@ export class MediaView {
         if (this._destroyed)
             return;
         const level = this._lengthUs > 0 ? this._positionUs / this._lengthUs : 0;
+        // Never fight the pointer: while dragging, the fill follows onDrag only
+        if (this._seekSlider.dragging) {
+            console.log(`dynamic-island[slider]: seek fill SKIPPED while dragging level=${level.toFixed(3)}`); // diagnostic (slider)
+            return;
+        }
+        console.log(`dynamic-island[slider]: seek fill level=${level.toFixed(3)} pos=${this._positionUs} len=${this._lengthUs}`); // diagnostic (slider)
         this._seekSlider.setValue(level);
     }
 
     // Like the volume control, the fill must only be applied once the new allocation is known
     _scheduleSeekFill() {
-        if (this._destroyed || this._seekFillIdleId)
+        if (this._destroyed || this._seekFillIdleId || this._seekSlider.dragging)
             return;
         this._seekFillIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._seekFillIdleId = 0;
             this._applySeekFill();
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    // Applies position changes right before the next redraw, so actors are never resized mid-frame
-    _updateSeekUI() {
-        if (this._destroyed || this._seekUILaterId)
-            return;
-        this._seekUILaterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
-            this._seekUILaterId = 0;
-            this._applySeekFill();
-            this._updateSeekLabels();
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -461,7 +460,12 @@ export class MediaView {
 
     _commitSeek() {
         this._positionUs = Math.round(this._seekLevel * this._lengthUs);
-        this._updateSeekUI();
+        // Players lag behind a seek: ignore the stale Position reads that arrive in the next
+        // moment, they would snap the bar back to the pre-seek value
+        this._seekGraceUntil = GLib.get_monotonic_time() + 1_500_000;
+        console.log(`dynamic-island[slider]: commit seek level=${this._seekLevel.toFixed(3)} pos=${this._positionUs}`); // diagnostic (slider)
+        this._applySeekFill();
+        this._updateSeekLabels();
         const proxy = this._player?._playerProxy;
         if (!proxy || !this._trackId || this._lengthUs <= 0)
             return;
@@ -482,8 +486,13 @@ export class MediaView {
                     const [value] = p.call_finish(res).deepUnpack();
                     if (this._destroyed || this._seekSlider.dragging)
                         return;
+                    if (GLib.get_monotonic_time() < this._seekGraceUntil) {
+                        console.log(`dynamic-island[slider]: stale position IGNORED pos=${value.get_int64()}`); // diagnostic (slider)
+                        return;
+                    }
                     this._positionUs = value.get_int64();
-                    this._updateSeekUI();
+                    this._applySeekFill();
+                    this._updateSeekLabels();
                 } catch {
                     // The player may vanish between the call and the reply
                 }
@@ -673,10 +682,6 @@ export class MediaView {
         if (this._seekFillIdleId) {
             GLib.source_remove(this._seekFillIdleId);
             this._seekFillIdleId = 0;
-        }
-        if (this._seekUILaterId) {
-            global.compositor.get_laters().remove(this._seekUILaterId);
-            this._seekUILaterId = 0;
         }
         this._seekProxy?.disconnectObject(this);
         this._seekProxy = null;

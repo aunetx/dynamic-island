@@ -102,8 +102,10 @@ export class Slider {
         // end of the track — the hover level was computed at the same pointer position
         const pressLevel = this.valueFromEvent(event);
         let level = pressLevel;
-        if (level !== null && this._hoverLevel !== null && Math.abs(level - this._hoverLevel) > 0.15)
+        const fellBack = level !== null && this._hoverLevel !== null && Math.abs(level - this._hoverLevel) > 0.15;
+        if (fellBack)
             level = this._hoverLevel;
+        this._diag(`press fellBack=${fellBack}`, event, level); // diagnostic (slider)
         this._dragging = true;
         this._grab = global.stage.grab(this._grabActor);
         this._eventId = this._grabActor.connect('event', (_actor, ev) => this._onDragEvent(ev));
@@ -124,6 +126,7 @@ export class Slider {
                     return Clutter.EVENT_STOP;
                 }
                 const level = this.valueFromEvent(ev);
+                this._diag('drag-motion', ev, level); // diagnostic (slider)
                 if (level !== null)
                     this._callbacks.onDrag(level);
                 return Clutter.EVENT_STOP;
@@ -132,6 +135,7 @@ export class Slider {
                 type === Clutter.EventType.TOUCH_END || type === Clutter.EventType.TOUCH_CANCEL) {
                 if (type === Clutter.EventType.BUTTON_RELEASE) {
                     const level = this.valueFromEvent(ev);
+                    this._diag('drag-release', ev, level); // diagnostic (slider)
                     if (level !== null)
                         this._callbacks.onDrag(level);
                 }
@@ -197,6 +201,17 @@ export class Slider {
             actor.x = x;
         if (actor.width !== width)
             actor.width = width;
+    }
+
+    // diagnostic (slider): full geometry snapshot for one event, to chase the wrong press levels
+    _diag(tag, event, level) {
+        const [sx, sy] = event.get_coords();
+        const [ok, lx, ly] = this.track.transform_stage_point(sx, sy);
+        const [tx, ty] = this.track.get_transformed_position();
+        const [tw, th] = this.track.get_transformed_size();
+        console.log(`dynamic-island[slider]: ${tag} stage=(${sx},${sy}) tsp ok=${ok} local=(${lx},${ly}) ` +
+            `tPos=(${tx},${ty}) tSize=(${tw},${th}) trackW=${this.track.width} fill=${this._fillTarget} ` +
+            `hover=${this._hoverLevel} level=${level}`);
     }
 
     _clearPreview() {
