@@ -13,6 +13,7 @@ export class Positioner {
         this._slot = null;
         this._repositionLaterId = 0;
         this._lastLogSig = '';
+        this._lastSlotIndex = -1;
         // Temporary diagnostics: proves which file and which island instance the logs come from
         console.log(`dynamic-island[${this._tag()}]: positioner created, code from ${import.meta.url}`);
 
@@ -65,6 +66,10 @@ export class Positioner {
         const sync = () => this.scheduleReposition();
         // notify::allocation also covers clock moves that change neither x nor width
         clock.connectObject('notify::allocation', sync, this);
+        // Panel rebuilds can re-insert the clock (or otherwise reorder the box) so that our slot
+        // lands AFTER it: the pill then paints above the clock and is pushed a clock-width aside.
+        // Watch the slot to restore the order and re-anchor as soon as anything moves it
+        this._slot.connectObject('notify::allocation', () => this._syncSlot(clock), this);
         // A player can appear while the session is still starting up: reposition once the panel
         // itself has been allocated, as its height may still have been 0 when the island showed
         Main.panel.connectObject('notify::allocation', sync, this);
@@ -164,6 +169,26 @@ export class Positioner {
         return `i${this._island?._dbgId ?? '?'}`;
     }
 
+    _syncSlot(clock) {
+        if (this._destroyed || !this._slot)
+            return;
+        const box = this._slot.get_parent();
+        if (!box)
+            return;
+        const children = box.get_children();
+        const slotIndex = children.indexOf(this._slot);
+        const clockIndex = children.indexOf(clock);
+        if (slotIndex !== this._lastSlotIndex) {
+            console.log(`dynamic-island[${this._tag()}]: slot index now ${slotIndex} of ${children.length} (clock at ${clockIndex})`);
+            this._lastSlotIndex = slotIndex;
+        }
+        if (clockIndex !== -1 && slotIndex > clockIndex) {
+            console.log(`dynamic-island[${this._tag()}]: re-inserting the slot below the clock`);
+            box.set_child_below_sibling(this._slot, clock);
+        }
+        this.scheduleReposition();
+    }
+
     // Detached before super.destroy() so Island can destroy its parent slot safely afterwards
     detachSlot() {
         const slot = this._slot;
@@ -179,6 +204,7 @@ export class Positioner {
         }
         Main.panel.disconnectObject(this);
         this._disconnectDateMenu();
+        this._slot?.disconnectObject(this);
         this._slot = null;
         this._island = null;
         this._settings = null;
