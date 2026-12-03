@@ -1,5 +1,18 @@
 import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
+
+// FixedLayout that keeps the container's preferred width at zero: the fill and hover layers are
+// hand-positioned inside the track, and their widths must never feed back into the row's
+// preferred size — the island sizes itself to its content, so a wider fill would ask for a wider
+// island, which would widen the track, which would recompute a wider fill, and so on (the same
+// loop in reverse made the fill collapse towards zero while its value stayed correct)
+const TrackLayout = GObject.registerClass(
+    class TrackLayout extends Clutter.FixedLayout {
+        vfunc_get_preferred_width(_container, _forHeight) {
+            return [0, 0];
+        }
+    });
 
 // Horizontal track-and-fill slider shared by the volume and seek controls. Dragging grabs the
 // pointer through grabActor, so motion outside the island keeps updating the value.
@@ -22,9 +35,9 @@ export class Slider {
             text_direction: Clutter.TextDirection.LTR,
             layout_manager: new Clutter.BinLayout(),
         });
-        // Fixed layout: the layers are positioned by hand, so their widths never stack up in the
-        // row's preferred size — a flow layout would let a hover layer inflate the row (and with
-        // it the whole island) on every frame
+        // Fixed layout: the layers are positioned by hand, and the layout manager hides their
+        // widths from the row's preferred size (see TrackLayout) — the track only ever gets its
+        // width from the row's own layout, never from what it paints inside
         this.track = new St.Widget({
             style_class: 'di-vol-track',
             x_expand: true,
@@ -33,7 +46,7 @@ export class Slider {
             y_align: Clutter.ActorAlign.CENTER,
             clip_to_allocation: true,
             text_direction: Clutter.TextDirection.LTR,
-            layout_manager: new Clutter.FixedLayout(),
+            layout_manager: new TrackLayout(),
         });
         // Three full-track layers stacked on top of each other, each doing its own job: the track
         // paints the background, the fill paints the active value, and the hover layer paints
