@@ -112,12 +112,11 @@ export const Island = GObject.registerClass(
 
             this.connect('notify::hover', () => this._hover.onHover());
             // A morph cut short by hiding the island would freeze its timeline (it cannot advance
-            // while unmapped) and keep the positioner in its morphing mode forever
+            // while unmapped); stopping it snaps the island to its target geometry (see the
+            // 'stopped' handler in _morphInner) instead of leaving it mid-animation
             this.connect('notify::mapped', () => {
-                if (!this.mapped && this._timeline) {
+                if (!this.mapped && this._timeline)
                     this._timeline.stop();
-                    this._timeline = null;
-                }
             });
             this.connect('destroy', () => this._onDestroy());
             // Only matters when the rest height is 0 (follow the top bar): rebuild layouts when its height changes
@@ -497,13 +496,23 @@ export const Island = GObject.registerClass(
                         * lerp(from.artSize, to.artSize, p),
                 }, lerp(fromWidth, toWidth, p), lerp(fromHeight, toHeight, p));
             });
+            // While the island morphs, the labels are allocated narrower than their final size —
+            // Pango would stamp "…" on every frame even when the text fits the settled island, so
+            // they crop silently during the flight and the ellipsis only lands with the final size
+            this._media.setTextEllipsis(false);
             timeline.connect('stopped', (_t, finished) => {
-                if (!finished || this._destroyed)
+                if (this._destroyed)
                     return;
+                this._media.setTextEllipsis(true);
+                if (this._timeline !== timeline)
+                    return;
+                this._timeline = null;
+                // Snap to the target state even when the morph is cut short (the island unmapped
+                // by a hiding panel, or superseded by a newer morph): the leftover interpolated
+                // geometry would leave it frozen mid-animation until the next hover re-morphs it
                 this._anchorShift = shiftTo;
                 this._applyGeometry(to);
                 this.set_size(-1, -1);
-                this._timeline = null;
                 this._positioner.scheduleReposition();
                 if (this._volume.actor.visible)
                     this._volume.scheduleFillSync();
