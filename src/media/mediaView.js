@@ -553,6 +553,18 @@ export class MediaView {
         this.artActor.style = `${this._artBackground} border-radius: ${radiusPx};` + (border ? ` border: ${border};` : '');
     }
 
+    // While the island morphs, its width is smaller than the settled one and Pango would stamp
+    // "…" on every frame even when the text fits the full island; ellipsis off during the flight
+    // crops the labels silently instead (the island clips its children), and the ellipsis only
+    // comes back with the final size, when it is actually warranted
+    setTextEllipsis(on) {
+        if (this._destroyed)
+            return;
+        const mode = on ? Pango.EllipsizeMode.END : Pango.EllipsizeMode.NONE;
+        this._title.clutter_text.ellipsize = mode;
+        this.artistActor.clutter_text.ellipsize = mode;
+    }
+
     _swapTrack(player) {
         const apply = () => {
             if (this._destroyed)
